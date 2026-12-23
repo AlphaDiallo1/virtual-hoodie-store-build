@@ -104,8 +104,9 @@ function Store() {
 
       <main className="relative min-h-0 flex-1">
         <Activity mode={tab === 'store' ? 'visible' : 'hidden'}>
-          <div role="tabpanel" id="panel-store" aria-labelledby="tab-store" className="h-full">
+          <div role="tabpanel" id="panel-store" aria-labelledby="tab-store" className="h-full overflow-y-auto">
             <StoreRoom onSelect={setSelected} />
+            <HoodieGrid onSelect={setSelected} />
           </div>
         </Activity>
         {tab === 'hoodies' ? (
