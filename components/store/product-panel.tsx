@@ -108,7 +108,7 @@ function ProductBody({
               <label
                 key={s}
                 className={cn(
-                  'flex h-12 min-w-20 cursor-pointer items-center justify-center rounded-md border px-4 text-base font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary',
+                  'flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-md border px-1 text-base font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary',
                   size === s ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:border-foreground/50',
                 )}
               >

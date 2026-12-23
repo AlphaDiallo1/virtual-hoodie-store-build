@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { HOODIES, HOODIE_PRICE, formatPrice, type Hoodie } from '@/lib/products'
 import { cn } from '@/lib/utils'
 
@@ -12,7 +11,6 @@ export function StoreRoom({ onSelect }: { onSelect: (h: Hoodie) => void }) {
   const sceneRef = useRef<HTMLDivElement>(null)
   const roomRef = useRef<HTMLDivElement>(null)
   const [activeId, setActiveId] = useState<string | null>(null)
-  const [hasMoved, setHasMoved] = useState(false)
   const dragRef = useRef({ down: false, startX: 0, startScroll: 0, moved: false })
 
   useEffect(() => {
@@ -75,7 +73,6 @@ export function StoreRoom({ onSelect }: { onSelect: (h: Hoodie) => void }) {
       kick()
     }
     const onScroll = () => {
-      setHasMoved(true)
       if (reduce.matches) return
       kick()
     }
@@ -95,13 +92,6 @@ export function StoreRoom({ onSelect }: { onSelect: (h: Hoodie) => void }) {
     }
   }, [])
 
-  const look = (dir: -1 | 1) => {
-    const scene = sceneRef.current
-    if (!scene) return
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    scene.scrollBy({ left: dir * scene.clientWidth * 0.6, behavior: reduce ? 'auto' : 'smooth' })
-  }
-
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== 'mouse' || e.button !== 0) return
     const scene = sceneRef.current
@@ -116,7 +106,6 @@ export function StoreRoom({ onSelect }: { onSelect: (h: Hoodie) => void }) {
     if (Math.abs(dx) > 5 && !d.moved) {
       d.moved = true
       scene.setPointerCapture(e.pointerId)
-      scene.dataset.dragging = 'true'
     }
     if (d.moved) scene.scrollLeft = d.startScroll - dx
   }
@@ -124,7 +113,6 @@ export function StoreRoom({ onSelect }: { onSelect: (h: Hoodie) => void }) {
     const scene = sceneRef.current
     dragRef.current.down = false
     if (scene) {
-      delete scene.dataset.dragging
       if (scene.hasPointerCapture(e.pointerId)) scene.releasePointerCapture(e.pointerId)
     }
   }
@@ -199,7 +187,9 @@ export function StoreRoom({ onSelect }: { onSelect: (h: Hoodie) => void }) {
                           onPointerDown={(e) => handleHoodiePointerDown(h, e)}
                           onClick={() => handleHoodieClick(h)}
                         >
-                          <span className="es-hanger" aria-hidden />
+                          <svg className="es-hanger" viewBox="0 0 24 54" aria-hidden>
+                            <path d="M3 13a9 9 0 1 1 14 7q-5 3-5 10v24" fill="none" stroke="currentColor" strokeWidth="3" />
+                          </svg>
                           <span className="es-halo" aria-hidden />
                           <span className="es-photo">
                             <Image
@@ -211,11 +201,14 @@ export function StoreRoom({ onSelect }: { onSelect: (h: Hoodie) => void }) {
                               draggable={false}
                               priority={h.id === 'navy' || h.id === 'royal-blue' || h.id === 'red'}
                             />
+                            <svg className="es-neck" viewBox="0 0 300 439" aria-hidden>
+                              <path d="M150 10v92" stroke="#aaa" strokeWidth="2" />
+                              <path d="M118 107Q150 86 184 107L177 117Q150 101 125 117Z" fill="#b58d61" />
+                            </svg>
                           </span>
                           <span className="es-pool" aria-hidden />
                           <span className="es-label" aria-hidden>
-                            <span className="font-serif text-sm font-semibold uppercase tracking-wider">{h.name}</span>
-                            <span className="font-sans text-sm tabular-nums text-primary">{formatPrice(HOODIE_PRICE)}</span>
+                            <span className="font-serif text-sm font-semibold uppercase tracking-wider">{h.color}</span>
                           </span>
                         </button>
                       </li>
@@ -226,33 +219,6 @@ export function StoreRoom({ onSelect }: { onSelect: (h: Hoodie) => void }) {
             ))}
           </ul>
         </div>
-      </div>
-
-      <div className="pointer-events-none absolute inset-x-0 bottom-4 flex items-center justify-between gap-4 px-4">
-        <button
-          type="button"
-          onClick={() => look(-1)}
-          className="pointer-events-auto flex size-11 items-center justify-center rounded-full border border-border bg-background/70 text-foreground backdrop-blur transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
-        >
-          <ChevronLeft className="size-5" aria-hidden />
-          <span className="sr-only">Look left</span>
-        </button>
-        <p
-          className={cn(
-            'rounded-full bg-background/70 px-4 py-2 text-center text-sm text-muted-foreground backdrop-blur transition-opacity duration-700',
-            hasMoved && 'opacity-0',
-          )}
-        >
-          Drag to look around
-        </p>
-        <button
-          type="button"
-          onClick={() => look(1)}
-          className="pointer-events-auto flex size-11 items-center justify-center rounded-full border border-border bg-background/70 text-foreground backdrop-blur transition-colors hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
-        >
-          <ChevronRight className="size-5" aria-hidden />
-          <span className="sr-only">Look right</span>
-        </button>
       </div>
     </section>
   )

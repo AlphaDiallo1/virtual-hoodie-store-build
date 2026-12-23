@@ -1,7 +1,7 @@
 {
   "name": "Excelsior Sportswear",
   "short_name": "Excelsior",
-  "description": "Walk the Excelsior Sportswear store room. Pullover hoodies in nine colorways, $65, sizes XL and 2XL.",
+  "description": "Walk the Excelsior Sportswear store room. Pullover hoodies in nine colorways, $65, sizes S through 2XL.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0a0a0b",

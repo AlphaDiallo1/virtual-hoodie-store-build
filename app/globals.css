@@ -73,18 +73,18 @@
 
 .es-scene {
   container-type: size;
-  cursor: grab;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
   touch-action: pan-x;
   user-select: none;
   -webkit-user-select: none;
 }
+.overflow-y-auto {
+  scrollbar-width: none;
+}
+.overflow-y-auto::-webkit-scrollbar,
 .es-scene::-webkit-scrollbar {
   display: none;
-}
-.es-scene[data-dragging] {
-  cursor: grabbing;
 }
 
 .es-room {
@@ -249,19 +249,22 @@
   top: -1.4cqh;
   left: 50%;
   width: 2.2cqh;
-  height: 4.6cqh;
+  height: 5.5cqh;
   translate: -50% 0;
-  border: 0.35cqh solid var(--metal);
-  border-bottom: 0;
-  border-radius: 999px 999px 0 0;
+  color: var(--metal);
 }
 .es-photo {
   position: absolute;
-  inset: 3cqh 0 0 0;
-  mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%),
-    linear-gradient(to bottom, transparent 0, #000 3%, #000 96%, transparent 100%);
-  mask-composite: intersect;
-  -webkit-mask-composite: source-in;
+  inset: 3cqh 0 auto;
+  aspect-ratio: 667 / 977;
+  filter: drop-shadow(0 1cqh 1cqh rgb(0 0 0 / 0.32));
+}
+.es-neck {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 .es-photo img {
   pointer-events: none;

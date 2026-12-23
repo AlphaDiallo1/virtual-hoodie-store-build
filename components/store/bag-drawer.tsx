@@ -33,7 +33,7 @@ export function BagDrawer({ open, onClose }: { open: boolean; onClose: () => voi
             return (
               <li key={line.key} className="flex gap-4 border-b border-border px-6 py-5">
                 <div className="relative h-28 w-21 shrink-0 overflow-hidden rounded-md bg-[#000]">
-                  <Image src={h.image} alt={h.name} fill sizes="84px" className="object-cover" />
+                  <Image src={h.image} alt={h.name} fill sizes="84px" className="object-contain" />
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col gap-2">
                   <div className="flex items-start justify-between gap-2">

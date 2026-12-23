@@ -9,7 +9,7 @@ const _saira = Saira_Condensed({ subsets: ['latin'], weight: ['500', '600'] })
 export const metadata: Metadata = {
   title: 'Excelsior Sportswear | Hoodies',
   description:
-    'Walk the Excelsior Sportswear store room. Pullover hoodies in nine colorways, $65, sizes XL and 2XL.',
+    'Walk the Excelsior Sportswear store room. Pullover hoodies in nine colorways, $65, sizes S through 2XL.',
   generator: 'v0.app',
   manifest: '/manifest.json',
   icons: {
