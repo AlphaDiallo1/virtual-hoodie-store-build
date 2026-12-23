@@ -1,0 +1,368 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: 'Geist', 'Geist Fallback', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Saira Condensed', 'Saira Condensed Fallback', ui-sans-serif, sans-serif;
+  --font-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/* Excelsior store: black room, bone text, a single brass accent. */
+:root {
+  color-scheme: dark;
+  --background: #0a0a0b;
+  --foreground: #edeae4;
+  --card: #131315;
+  --card-foreground: #edeae4;
+  --popover: #131315;
+  --popover-foreground: #edeae4;
+  --primary: #c9a45c;
+  --primary-foreground: #0a0a0b;
+  --secondary: #1d1d20;
+  --secondary-foreground: #edeae4;
+  --muted: #1d1d20;
+  --muted-foreground: #8e8b85;
+  --accent: #1d1d20;
+  --accent-foreground: #edeae4;
+  --destructive: #c9a45c;
+  --border: rgb(237 234 228 / 0.12);
+  --input: rgb(237 234 228 / 0.16);
+  --ring: #c9a45c;
+  --radius: 0.5rem;
+
+  --wall-top: #161618;
+  --wall: #070708;
+  --metal: #8e8b85;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background font-sans text-foreground;
+  }
+}
+
+/* ---------- Store room scene ---------- */
+
+.es-scene {
+  container-type: size;
+  cursor: grab;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.es-scene::-webkit-scrollbar {
+  display: none;
+}
+.es-scene[data-dragging] {
+  cursor: grabbing;
+}
+
+.es-room {
+  --sx: 0px;
+  --mx: 0;
+  --my: 0;
+  width: max(100%, 364cqh);
+  overflow: hidden;
+}
+
+.es-wall {
+  position: absolute;
+  inset: 0 -40% 30% -40%;
+  background: linear-gradient(to bottom, var(--wall-top) 0, var(--wall) 22cqh);
+  transform: translate3d(calc(var(--sx) * 0.35 + var(--mx) * -10px), calc(var(--my) * -4px), 0);
+  will-change: transform;
+}
+.es-wall-panels {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0,
+    transparent calc(40cqh - 1px),
+    rgb(237 234 228 / 0.035) calc(40cqh - 1px),
+    rgb(237 234 228 / 0.035) 40cqh
+  );
+  mask-image: linear-gradient(to bottom, #000 0, #000 22cqh, transparent 30cqh);
+}
+
+.es-sign {
+  position: absolute;
+  top: 5cqh;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8cqh;
+  white-space: nowrap;
+  text-transform: uppercase;
+  line-height: 1;
+}
+.es-sign-main {
+  font-size: 8.5cqh;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  margin-right: -0.32em;
+  color: var(--primary);
+  text-shadow:
+    0 0 1.2cqh rgb(201 164 92 / 0.45),
+    0 0 5cqh rgb(201 164 92 / 0.18);
+}
+.es-sign-sub {
+  font-size: 2.4cqh;
+  font-weight: 500;
+  letter-spacing: 0.9em;
+  margin-right: -0.9em;
+  color: var(--muted-foreground);
+}
+
+.es-floor-wrap {
+  position: absolute;
+  top: 70%;
+  bottom: 0;
+  left: -20%;
+  right: -20%;
+  overflow: hidden;
+  perspective: 38cqh;
+  perspective-origin: calc(50% + var(--mx) * 40px) 0;
+}
+.es-floor {
+  position: absolute;
+  inset: 0 -60% -400% -60%;
+  background-image: url('/store/marble-floor.png');
+  background-size: 34cqh 34cqh;
+  transform: rotateX(64deg);
+  transform-origin: top center;
+}
+.es-floor-fade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgb(0 0 0 / 0.85) 0, rgb(0 0 0 / 0.2) 18%, transparent 40%, rgb(0 0 0 / 0.55) 100%);
+}
+
+.es-racks {
+  position: absolute;
+  top: 24cqh;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 16cqh;
+  transform: translate3d(calc(var(--mx) * -18px), calc(var(--my) * -6px), 0);
+  will-change: transform;
+}
+.es-rack {
+  position: relative;
+  padding-inline: 4cqh;
+}
+.es-rail {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 0.7cqh;
+  border-radius: 999px;
+  background: linear-gradient(to bottom, #c9c6bf, var(--metal) 50%, #3a3936);
+}
+.es-upright {
+  position: absolute;
+  top: 0;
+  height: 47cqh;
+  width: 0.6cqh;
+  background: linear-gradient(to right, #3a3936, var(--metal), #3a3936);
+}
+.es-upright::after {
+  content: '';
+  position: absolute;
+  bottom: -0.3cqh;
+  left: 50%;
+  width: 5cqh;
+  height: 0.7cqh;
+  translate: -50% 0;
+  border-radius: 999px;
+  background: #3a3936;
+}
+.es-upright-l {
+  left: 0;
+}
+.es-upright-r {
+  right: 0;
+}
+.es-hangers {
+  display: flex;
+  gap: 2cqh;
+}
+.es-slot {
+  width: 24cqh;
+}
+
+.es-hoodie {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 39cqh;
+  border-radius: 1cqh;
+  transform-origin: 50% 0;
+  transition:
+    opacity 400ms ease,
+    filter 400ms ease,
+    transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+.es-hoodie:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 0.6cqh;
+}
+.es-hanger {
+  position: absolute;
+  top: -1.4cqh;
+  left: 50%;
+  width: 2.2cqh;
+  height: 4.6cqh;
+  translate: -50% 0;
+  border: 0.35cqh solid var(--metal);
+  border-bottom: 0;
+  border-radius: 999px 999px 0 0;
+}
+.es-photo {
+  position: absolute;
+  inset: 3cqh 0 0 0;
+  mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%),
+    linear-gradient(to bottom, transparent 0, #000 3%, #000 96%, transparent 100%);
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+}
+.es-photo img {
+  pointer-events: none;
+}
+.es-pool {
+  position: absolute;
+  top: calc(100% + 6cqh);
+  left: -25%;
+  width: 150%;
+  height: 12cqh;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, var(--glow), transparent 70%);
+  opacity: 0;
+  transition: opacity 400ms ease;
+  pointer-events: none;
+}
+.es-label {
+  position: absolute;
+  top: calc(100% + 1.2cqh);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.875rem;
+  white-space: nowrap;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgb(10 10 11 / 0.88);
+  color: var(--foreground);
+  opacity: 0;
+  translate: -50% 6px;
+  transition:
+    opacity 250ms ease,
+    translate 300ms ease;
+  pointer-events: none;
+}
+.es-label::before {
+  content: '';
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 999px;
+  background: var(--glow);
+}
+
+.es-room[data-active] .es-hoodie:not(.is-active) {
+  opacity: 0.28;
+  filter: saturate(0.35) brightness(0.55);
+}
+.es-hoodie.is-active {
+  transform: scale(1.05);
+}
+.es-hoodie.is-active .es-pool {
+  opacity: 0.55;
+}
+.es-hoodie.is-active .es-label {
+  opacity: 1;
+  translate: -50% 0;
+}
+
+/* ---------- Dialogs ---------- */
+
+.es-dialog::backdrop {
+  background: rgb(0 0 0 / 0.72);
+  backdrop-filter: blur(4px);
+}
+.es-dialog[open].es-drawer {
+  animation: es-slide-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.es-dialog[open].es-panel {
+  animation: es-rise 340ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes es-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes es-rise {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .es-wall,
+  .es-racks {
+    transform: none;
+    will-change: auto;
+  }
+  .es-floor-wrap {
+    perspective-origin: 50% 0;
+  }
+  .es-hoodie,
+  .es-label,
+  .es-pool {
+    transition-duration: 1ms;
+  }
+  .es-hoodie.is-active {
+    transform: none;
+  }
+  .es-dialog[open].es-drawer,
+  .es-dialog[open].es-panel {
+    animation: none;
+  }
+}
