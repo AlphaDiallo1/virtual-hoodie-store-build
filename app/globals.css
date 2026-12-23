@@ -69,260 +69,6 @@
   }
 }
 
-/* ---------- Store room scene ---------- */
-
-.es-scene {
-  container-type: size;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
-  touch-action: pan-x;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.overflow-y-auto {
-  scrollbar-width: none;
-}
-.overflow-y-auto::-webkit-scrollbar,
-.es-scene::-webkit-scrollbar {
-  display: none;
-}
-
-.es-room {
-  --sx: 0px;
-  --mx: 0;
-  --my: 0;
-  width: max(100%, 364cqh);
-  overflow: hidden;
-}
-
-.es-wall {
-  position: absolute;
-  inset: 0 -40% 30% -40%;
-  background: linear-gradient(to bottom, var(--wall-top) 0, var(--wall) 22cqh);
-  transform: translate3d(calc(var(--sx) * 0.35 + var(--mx) * -10px), calc(var(--my) * -4px), 0);
-  will-change: transform;
-}
-.es-wall-panels {
-  position: absolute;
-  inset: 0;
-  background-image: repeating-linear-gradient(
-    to right,
-    transparent 0,
-    transparent calc(40cqh - 1px),
-    rgb(237 234 228 / 0.035) calc(40cqh - 1px),
-    rgb(237 234 228 / 0.035) 40cqh
-  );
-  mask-image: linear-gradient(to bottom, #000 0, #000 22cqh, transparent 30cqh);
-}
-
-.es-sign {
-  position: absolute;
-  top: 5cqh;
-  left: 50%;
-  translate: -50% 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.8cqh;
-  white-space: nowrap;
-  text-transform: uppercase;
-  line-height: 1;
-}
-.es-sign-main {
-  font-size: 8.5cqh;
-  font-weight: 600;
-  letter-spacing: 0.32em;
-  margin-right: -0.32em;
-  color: var(--primary);
-  text-shadow:
-    0 0 1.2cqh rgb(201 164 92 / 0.45),
-    0 0 5cqh rgb(201 164 92 / 0.18);
-}
-.es-sign-sub {
-  font-size: 2.4cqh;
-  font-weight: 500;
-  letter-spacing: 0.9em;
-  margin-right: -0.9em;
-  color: var(--muted-foreground);
-}
-
-.es-floor-wrap {
-  position: absolute;
-  top: 70%;
-  bottom: 0;
-  left: -20%;
-  right: -20%;
-  overflow: hidden;
-  perspective: 38cqh;
-  perspective-origin: calc(50% + var(--mx) * 40px) 0;
-}
-.es-floor {
-  position: absolute;
-  inset: 0 -60% -400% -60%;
-  background-image: url('/store/marble-floor.png');
-  background-size: 34cqh 34cqh;
-  transform: rotateX(64deg);
-  transform-origin: top center;
-}
-.es-floor-fade {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(to bottom, rgb(0 0 0 / 0.85) 0, rgb(0 0 0 / 0.2) 18%, transparent 40%, rgb(0 0 0 / 0.55) 100%);
-}
-
-.es-racks {
-  position: absolute;
-  top: 24cqh;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-  gap: 16cqh;
-  transform: translate3d(calc(var(--mx) * -18px), calc(var(--my) * -6px), 0);
-  will-change: transform;
-}
-.es-rack {
-  position: relative;
-  padding-inline: 4cqh;
-}
-.es-rail {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 0.7cqh;
-  border-radius: 999px;
-  background: linear-gradient(to bottom, #c9c6bf, var(--metal) 50%, #3a3936);
-}
-.es-upright {
-  position: absolute;
-  top: 0;
-  height: 47cqh;
-  width: 0.6cqh;
-  background: linear-gradient(to right, #3a3936, var(--metal), #3a3936);
-}
-.es-upright::after {
-  content: '';
-  position: absolute;
-  bottom: -0.3cqh;
-  left: 50%;
-  width: 5cqh;
-  height: 0.7cqh;
-  translate: -50% 0;
-  border-radius: 999px;
-  background: #3a3936;
-}
-.es-upright-l {
-  left: 0;
-}
-.es-upright-r {
-  right: 0;
-}
-.es-hangers {
-  display: flex;
-  gap: 2cqh;
-}
-.es-slot {
-  width: 24cqh;
-}
-
-.es-hoodie {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 39cqh;
-  border-radius: 1cqh;
-  transform-origin: 50% 0;
-  transition:
-    opacity 400ms ease,
-    filter 400ms ease,
-    transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  -webkit-tap-highlight-color: transparent;
-}
-.es-hoodie:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 0.6cqh;
-}
-.es-hanger {
-  position: absolute;
-  top: -1.4cqh;
-  left: 50%;
-  width: 2.2cqh;
-  height: 5.5cqh;
-  translate: -50% 0;
-  color: var(--metal);
-}
-.es-photo {
-  position: absolute;
-  inset: 3cqh 0 auto;
-  aspect-ratio: 667 / 977;
-  filter: drop-shadow(0 1cqh 1cqh rgb(0 0 0 / 0.32));
-}
-.es-neck {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-.es-photo img {
-  pointer-events: none;
-}
-.es-pool {
-  position: absolute;
-  top: calc(100% + 6cqh);
-  left: -25%;
-  width: 150%;
-  height: 12cqh;
-  background: radial-gradient(ellipse 50% 50% at 50% 50%, var(--glow), transparent 70%);
-  opacity: 0;
-  transition: opacity 400ms ease;
-  pointer-events: none;
-}
-.es-label {
-  position: absolute;
-  top: calc(100% + 1.2cqh);
-  left: 50%;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0.875rem;
-  white-space: nowrap;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: rgb(10 10 11 / 0.88);
-  color: var(--foreground);
-  opacity: 0;
-  translate: -50% 6px;
-  transition:
-    opacity 250ms ease,
-    translate 300ms ease;
-  pointer-events: none;
-}
-.es-label::before {
-  content: '';
-  width: 0.625rem;
-  height: 0.625rem;
-  border-radius: 999px;
-  background: var(--glow);
-}
-
-.es-room[data-active] .es-hoodie:not(.is-active) {
-  opacity: 0.28;
-  filter: saturate(0.35) brightness(0.55);
-}
-.es-hoodie.is-active {
-  transform: scale(1.05);
-}
-.es-hoodie.is-active .es-pool {
-  opacity: 0.55;
-}
-.es-hoodie.is-active .es-label {
-  opacity: 1;
-  translate: -50% 0;
-}
-
 /* ---------- Dialogs ---------- */
 
 .es-dialog::backdrop {
@@ -348,24 +94,254 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .es-wall,
-  .es-racks {
-    transform: none;
-    will-change: auto;
-  }
-  .es-floor-wrap {
-    perspective-origin: 50% 0;
-  }
-  .es-hoodie,
-  .es-label,
-  .es-pool {
-    transition-duration: 1ms;
-  }
-  .es-hoodie.is-active {
-    transform: none;
-  }
   .es-dialog[open].es-drawer,
   .es-dialog[open].es-panel {
     animation: none;
+  }
+}
+
+/* Each CSS3D wall is 1600 units across. Fixtures stand 150 units into the room. */
+.showroom {
+  height: 100%;
+  overflow: clip;
+  touch-action: none;
+  user-select: none;
+  background: #101011;
+}
+.wall,
+.marble,
+.soffit {
+  width: 1600px;
+}
+.showroom {
+  position: relative;
+}
+.showroom > canvas,
+.showroom > div {
+  position: absolute;
+  inset: 0;
+}
+.wall {
+  height: 800px;
+  transform-style: preserve-3d;
+}
+.fallback .wall {
+  background: linear-gradient(#171717, #343432 15%, #28282a 60%, #0d0d0e);
+  border-block: 3px solid #b89763;
+}
+.marble,
+.soffit {
+  height: 1600px;
+}
+.marble {
+  background:
+    radial-gradient(ellipse at center, #000b, transparent 66%, #0008),
+    linear-gradient(#1112, #1112),
+    url(/store/marble-floor.png) center/800px;
+}
+.soffit {
+  background: #101011;
+  box-shadow: inset 0 0 70px #000;
+}
+.soffit:before,
+.soffit:after {
+  content: '';
+  position: absolute;
+  inset: 138px;
+  border: 6px solid #080808;
+  box-shadow: 0 0 3px #444;
+}
+.soffit:after {
+  inset: 165px;
+  border: 3px solid #ead9b9;
+  box-shadow: 0 0 22px #ffd69255;
+}
+.monogram {
+  transform: translateZ(3px);
+  position: absolute;
+  top: 101px;
+  left: 50%;
+  translate: -50%;
+  width: 162px;
+  color: #ffdfa6;
+  filter: drop-shadow(0 5px 3px black) drop-shadow(0 0 12px #ffc16b88);
+}
+.stand {
+  position: absolute;
+  bottom: 1px;
+  left: calc(50% - 400px);
+  width: 800px;
+  height: 460px;
+  transform-origin: bottom center;
+  transform-style: preserve-3d;
+}
+.fixture {
+  position: relative;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+.fixture:before {
+  content: '';
+  position: absolute;
+  inset: auto -60px -90px;
+  height: 180px;
+  background: radial-gradient(closest-side, #000e, #0008 65%, transparent);
+  transform: rotateX(90deg) translateZ(1px);
+}
+.crossbar,
+.post,
+.foot {
+  position: absolute;
+  border-radius: 7px;
+  background: linear-gradient(#363331, #ebe2d7 16%, #88847c 32%, #272523 57%, #8f887e 79%, #332e28);
+  box-shadow: 0 3px 4px #0009;
+}
+.crossbar {
+  height: 13px;
+  width: 100%;
+  top: 0;
+}
+.post {
+  height: 450px;
+  width: 14px;
+  top: -6px;
+  background: linear-gradient(
+    90deg,
+    #282723,
+    #99948c 17%,
+    #fff8e9 27%,
+    #726e6c 45%,
+    #272423 68%,
+    #91887d 93%,
+    #232220
+  );
+}
+.post.left {
+  left: 2px;
+}
+.post.right {
+  right: 2px;
+}
+.post i {
+  position: absolute;
+  left: -3px;
+  width: 20px;
+  height: 24px;
+  border-radius: 4px;
+  top: 4px;
+  background: linear-gradient(90deg, #704e1f, #efd49e 25%, #b98e4f 49%, #543e24 77%, #cfb48b);
+  border-block: 2px solid #826338;
+}
+.post i:nth-child(2) {
+  top: 335px;
+  height: 10px;
+}
+.post i:nth-child(3) {
+  top: 430px;
+  height: 16px;
+}
+.foot {
+  bottom: -8px;
+  left: -47px;
+  width: 108px;
+  height: 14px;
+  box-shadow:
+    0 6px 0 #111,
+    0 10px 12px #000;
+}
+.clothes {
+  position: absolute;
+  inset: 0 35px;
+  display: flex;
+  justify-content: space-around;
+}
+.clothes button {
+  position: relative;
+  width: 33.333%;
+  height: 408px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.hook {
+  position: absolute;
+  top: -10px;
+  width: 32px;
+  height: 54px;
+  z-index: 1;
+}
+.garment {
+  position: relative;
+  margin-top: 32px;
+  height: 325px;
+  aspect-ratio: 667/977;
+  filter: drop-shadow(0 15px 10px #0009);
+  transform-origin: 50% 0;
+  transition:
+    transform 0.28s,
+    filter 0.28s;
+}
+.garment img {
+  object-fit: contain;
+  pointer-events: none;
+}
+.neck {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+}
+.garment.pants {
+  height: 371px;
+  width: 190px;
+  margin-top: 41px;
+}
+.clips {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: -3px;
+  height: 7px;
+  background: linear-gradient(#cec3ae, #554c40);
+}
+.clips:before,
+.clips:after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  width: 10px;
+  height: 22px;
+  background: linear-gradient(90deg, #90867a, #ded4bf, #635749);
+}
+.clips:before {
+  left: 10%;
+}
+.clips:after {
+  right: 10%;
+}
+.clothes span {
+  position: absolute;
+  top: 375px;
+  font-size: 16px;
+  letter-spacing: 0.12em;
+  color: #f8ebce;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.pants + span {
+  top: 416px;
+}
+.clothes button:is(:hover, :focus-visible) span {
+  opacity: 1;
+}
+.clothes button:is(:hover, :focus-visible) .garment {
+  transform: scale(1.035);
+  filter: drop-shadow(0 12px 18px #eac38144) brightness(1.09);
+}
+@media (prefers-reduced-motion: reduce) {
+  .garment,
+  .clothes span {
+    transition: none;
   }
 }

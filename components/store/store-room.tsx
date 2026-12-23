@@ -1,225 +1,261 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { architecture } from './architecture'
 import Image from 'next/image'
-import { HOODIES, HOODIE_PRICE, formatPrice, type Hoodie } from '@/lib/products'
-import { cn } from '@/lib/utils'
+import { Group, PerspectiveCamera, Scene } from 'three'
+import { CSS3DObject, CSS3DRenderer } from 'three/examples/jsm/renderers/CSS3DRenderer.js'
+import { HOODIES, PANTS, type Hoodie } from '@/lib/products'
 
-const RACKS: Hoodie[][] = [HOODIES.slice(0, 3), HOODIES.slice(3, 6), HOODIES.slice(6, 9)]
+const quarter = Math.PI / 2
+const walls = [
+  [HOODIES.slice(3, 6)],
+  [HOODIES.slice(6), PANTS.slice(6)],
+  [PANTS.slice(3, 6)],
+  [PANTS.slice(0, 3), HOODIES.slice(0, 3)],
+]
+type Props = { onSelect: (item: Hoodie) => void }
 
-export function StoreRoom({ onSelect }: { onSelect: (h: Hoodie) => void }) {
-  const sceneRef = useRef<HTMLDivElement>(null)
-  const roomRef = useRef<HTMLDivElement>(null)
-  const [activeId, setActiveId] = useState<string | null>(null)
-  const dragRef = useRef({ down: false, startX: 0, startScroll: 0, moved: false })
+function Mark() {
+  return (
+    <svg
+      className="monogram"
+      viewBox="0 0 82 46"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="7"
+      aria-label="Excelsior Sportswear"
+      role="img"
+    >
+      <path d="M41 4H14C0 4 0 23 14 23H35H14C0 23 0 42 14 42H41M81 4H55C41 4 41 23 55 23H68C82 23 82 42 68 42H42" />
+    </svg>
+  )
+}
 
-  useEffect(() => {
-    const scene = sceneRef.current
-    const room = roomRef.current
-    if (!scene || !room) return
+function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
+  return (
+    <div className="fixture">
+      <div className="crossbar" />
+      {['left', 'right'].map((side) => (
+        <div className={'post ' + side} key={side}>
+          <i />
+          <i />
+          <i />
+          <div className="foot" />
+        </div>
+      ))}
+      <div className="clothes">
+        {items.map((item) => (
+          <button key={item.id} aria-label={item.name} onClick={() => onSelect(item)}>
+            <svg className="hook" viewBox="0 0 32 54" fill="none" aria-hidden>
+              <path d="M5 15a11 11 0 1 1 18 8Q16 27 16 34V43" stroke="#938573" strokeWidth="4" />
+              <path d="M5 15a11 11 0 1 1 18 8Q16 27 16 34V43" stroke="#fff5dc" strokeWidth="1.4" />
+            </svg>
+            <div className={'garment ' + item.kind}>
+              <Image fill src={item.image} alt="" draggable={false} unoptimized loading="eager" />
+              {item.kind === 'hoodie' ? (
+                <svg className="neck" viewBox="0 0 300 439" aria-hidden>
+                  <path d="M150 12V101" stroke="#a39680" strokeWidth="2.4" />
+                  <path
+                    d="M117 107Q150 85 184 107L177 118Q150 101 124 118Z"
+                    fill="#b28a5e"
+                    stroke="#755738"
+                  />
+                </svg>
+              ) : (
+                <div className="clips" />
+              )}
+            </div>
+            <span>{item.color}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
 
-    let userScrolled = false
-    const center = () => {
-      if (!userScrolled) scene.scrollLeft = (scene.scrollWidth - scene.clientWidth) / 2
+export function StoreRoom({ onSelect }: Props) {
+  const root = useRef<HTMLDivElement>(null)
+  const [faces, setFaces] = useState<HTMLElement[]>([])
+  useLayoutEffect(() => {
+    const host = root.current!
+    const scene = new Scene()
+    const camera = new PerspectiveCamera(60, 1, 1, 3000)
+    const renderer = new CSS3DRenderer()
+    host.append(renderer.domElement)
+    const surface = (className: string) => {
+      const node = document.createElement('div')
+      node.className = className
+      return new CSS3DObject(node)
     }
-    center()
-    const ro = new ResizeObserver(() => {
-      center()
-      write()
+    const background = architecture(host, camera)
+    host.classList.toggle('fallback', !background)
+    if (!background) {
+      const floor = surface('marble')
+      floor.rotation.x = -quarter
+      floor.position.y = -350
+      const ceiling = surface('soffit')
+      ceiling.rotation.x = quarter
+      ceiling.position.y = 450
+      scene.add(floor, ceiling)
+    }
+    const panels = walls.map((_, i) => {
+      const group = new Group()
+      group.rotation.y = -i * quarter
+      const panel = surface('wall')
+      panel.position.set(0, 50, -800)
+      group.add(panel)
+      scene.add(group)
+      return panel.element
     })
-    ro.observe(room)
-    ro.observe(scene)
-    const markUser = () => {
-      userScrolled = true
+    setFaces(panels)
+
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+    let yaw = 0,
+      target = 0,
+      frame = 0,
+      focal = 1,
+      last = 0
+    function draw() {
+      camera.rotation.y = yaw
+      background?.draw()
+      renderer.render(scene, camera)
     }
-    scene.addEventListener('pointerdown', markUser, { passive: true })
-    scene.addEventListener('wheel', markUser, { passive: true })
-    scene.addEventListener('touchstart', markUser, { passive: true })
-    scene.addEventListener('keydown', markUser)
-
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const target = { x: 0, y: 0 }
-    const current = { x: 0, y: 0 }
-    let raf = 0
-
-    const write = () => {
-      const max = Math.max(1, scene.scrollWidth - scene.clientWidth)
-      const progress = scene.scrollLeft / max - 0.5
-      room.style.setProperty('--sx', `${(scene.scrollLeft - max / 2).toFixed(1)}px`)
-      room.style.setProperty('--sp', progress.toFixed(4))
-      room.style.setProperty('--mx', current.x.toFixed(4))
-      room.style.setProperty('--my', current.y.toFixed(4))
+    function resize() {
+      const w = host.clientWidth,
+        h = host.clientHeight
+      if (!w || !h) return
+      focal = Math.min(h * 0.77, w * 0.76)
+      camera.aspect = w / h
+      camera.fov = (2 * Math.atan(h / (2 * focal)) * 180) / Math.PI
+      camera.updateProjectionMatrix()
+      background?.resize(w, h)
+      renderer.setSize(w, h)
+      draw()
     }
-
-    const tick = () => {
-      current.x += (target.x - current.x) * 0.08
-      current.y += (target.y - current.y) * 0.08
-      write()
-      if (Math.abs(target.x - current.x) > 0.001 || Math.abs(target.y - current.y) > 0.001) {
-        raf = requestAnimationFrame(tick)
-      } else {
-        raf = 0
+    const observer = new ResizeObserver(resize)
+    observer.observe(host)
+    resize()
+    function animate(t: number) {
+      yaw += (target - yaw) * (1 - Math.exp(-t - last / 105))
+      last = t
+      if (Math.abs(target - yaw) < 0.0004) yaw = target
+      draw()
+      frame = yaw === target ? 0 : requestAnimationFrame(animate)
+    }
+    function turn(angle: number) {
+      target = angle
+      if (reduced.matches) {
+        yaw = target
+        draw()
+      } else if (!frame) {
+        last = performance.now()
+        frame = requestAnimationFrame(animate)
       }
     }
-    const kick = () => {
-      if (!raf) raf = requestAnimationFrame(tick)
+    let drag: { id: number; x: number; time: number; speed: number; moved: boolean } | null = null
+    let suppress = false
+    function down(e: PointerEvent) {
+      if (!e.isPrimary || e.button !== 0) return
+      cancelAnimationFrame(frame)
+      frame = 0
+      target = yaw
+      suppress = false
+      drag = { id: e.pointerId, x: e.clientX, time: e.timeStamp, speed: 0, moved: false }
     }
-
-    const onPointerMove = (e: PointerEvent) => {
-      if (reduce.matches || e.pointerType !== 'mouse') return
-      const rect = scene.getBoundingClientRect()
-      target.x = ((e.clientX - rect.left) / rect.width - 0.5) * 2
-      target.y = ((e.clientY - rect.top) / rect.height - 0.5) * 2
-      kick()
+    function move(e: PointerEvent) {
+      if (!drag || e.pointerId !== drag.id) return
+      const dx = e.clientX - drag.x
+      if (!drag.moved && Math.abs(dx) < 5) return
+      drag.moved = true
+      host.setPointerCapture(e.pointerId)
+      const step = dx / focal
+      drag.speed = 0.6 * drag.speed + (0.4 * step) / Math.max(8, e.timeStamp - drag.time)
+      drag.x = e.clientX
+      drag.time = e.timeStamp
+      yaw += step
+      target = yaw
+      draw()
     }
-    const onScroll = () => {
-      if (reduce.matches) return
-      kick()
+    function up(e: PointerEvent) {
+      if (!drag || drag.id !== e.pointerId) return
+      suppress = drag.moved
+      if (drag.moved && !reduced.matches && e.timeStamp - drag.time < 70)
+        turn(yaw + Math.max(-0.68, Math.min(0.68, drag.speed * 95)))
+      drag = null
     }
-
-    write()
-    scene.addEventListener('pointermove', onPointerMove, { passive: true })
-    scene.addEventListener('scroll', onScroll, { passive: true })
+    function click(e: MouseEvent) {
+      if (suppress && e.detail) {
+        e.stopPropagation()
+        e.preventDefault()
+      }
+      suppress = false
+    }
+    function wheel(e: WheelEvent) {
+      if (e.ctrlKey) return
+      e.preventDefault()
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
+      turn(target - (delta * (e.deltaMode === 1 ? 16 : 1)) / focal)
+    }
+    function key(e: KeyboardEvent) {
+      if (document.querySelector('dialog[open]')) return
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault()
+        turn((Math.round(target / quarter) + (e.key === 'ArrowLeft' ? 1 : -1)) * quarter)
+      }
+    }
+    function focus(e: FocusEvent) {
+      const button = e.target as HTMLElement
+      if (!button.matches('button:focus-visible')) return
+      const index = panels.findIndex((panel) => panel.contains(button))
+      if (index < 0) return
+      const offset = Number(button.closest<HTMLElement>('[data-offset]')?.dataset.offset || 0)
+      const angle = -index * quarter - Math.atan(offset / 650)
+      turn(angle + Math.round((yaw - angle) / (4 * quarter)) * 4 * quarter)
+    }
+    const ctrl = new AbortController()
+    const { signal } = ctrl
+    host.addEventListener('pointerdown', down, { signal })
+    host.addEventListener('pointermove', move, { signal })
+    host.addEventListener('pointerup', up, { signal })
+    host.addEventListener('pointercancel', up, { signal })
+    host.addEventListener('click', click, { capture: true, signal })
+    host.addEventListener('wheel', wheel, { passive: false, signal })
+    host.addEventListener('focusin', focus, { signal })
+    window.addEventListener('keydown', key, { signal })
     return () => {
-      cancelAnimationFrame(raf)
-      ro.disconnect()
-      scene.removeEventListener('pointerdown', markUser)
-      scene.removeEventListener('wheel', markUser)
-      scene.removeEventListener('touchstart', markUser)
-      scene.removeEventListener('keydown', markUser)
-      scene.removeEventListener('pointermove', onPointerMove)
-      scene.removeEventListener('scroll', onScroll)
+      ctrl.abort()
+      observer.disconnect()
+      background?.dispose()
+      cancelAnimationFrame(frame)
+      renderer.domElement.remove()
     }
   }, [])
-
-  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== 'mouse' || e.button !== 0) return
-    const scene = sceneRef.current
-    if (!scene) return
-    dragRef.current = { down: true, startX: e.clientX, startScroll: scene.scrollLeft, moved: false }
-  }
-  const onPointerMoveDrag = (e: React.PointerEvent<HTMLDivElement>) => {
-    const d = dragRef.current
-    const scene = sceneRef.current
-    if (!d.down || !scene) return
-    const dx = e.clientX - d.startX
-    if (Math.abs(dx) > 5 && !d.moved) {
-      d.moved = true
-      scene.setPointerCapture(e.pointerId)
-    }
-    if (d.moved) scene.scrollLeft = d.startScroll - dx
-  }
-  const endDrag = (e: React.PointerEvent<HTMLDivElement>) => {
-    const scene = sceneRef.current
-    dragRef.current.down = false
-    if (scene) {
-      if (scene.hasPointerCapture(e.pointerId)) scene.releasePointerCapture(e.pointerId)
-    }
-  }
-  const onClickCapture = (e: React.MouseEvent) => {
-    if (dragRef.current.moved) {
-      e.preventDefault()
-      e.stopPropagation()
-      dragRef.current.moved = false
-    }
-  }
-
-  const tapRef = useRef<{ touch: boolean; wasActive: boolean }>({ touch: false, wasActive: false })
-
-  const handleHoodiePointerDown = (h: Hoodie, e: React.PointerEvent) => {
-    tapRef.current = { touch: e.pointerType !== 'mouse', wasActive: activeId === h.id }
-  }
-
-  const handleHoodieClick = (h: Hoodie) => {
-    const tap = tapRef.current
-    tapRef.current = { touch: false, wasActive: false }
-    if (tap.touch && !tap.wasActive) {
-      setActiveId(h.id)
-      return
-    }
-    onSelect(h)
-  }
-
   return (
-    <section aria-label="Excelsior Sportswear store room" className="relative h-full w-full">
-      <div
-        ref={sceneRef}
-        className="es-scene h-full w-full overflow-x-auto overflow-y-hidden"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMoveDrag}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
-        onClickCapture={onClickCapture}
-      >
-        <div ref={roomRef} className="es-room relative h-full" data-active={activeId ? 'true' : undefined}>
-          <div className="es-wall" aria-hidden>
-            <div className="es-wall-panels" />
-            <div className="es-sign">
-              <span className="es-sign-main font-serif">Excelsior</span>
-              <span className="es-sign-sub font-serif">Sportswear</span>
-            </div>
-          </div>
-
-          <div className="es-floor-wrap" aria-hidden>
-            <div className="es-floor" />
-            <div className="es-floor-fade" />
-          </div>
-
-          <ul className="es-racks" aria-label="Hoodies on display">
-            {RACKS.map((rack, i) => (
-              <li key={i} className="es-rack">
-                <div className="es-rail" aria-hidden />
-                <div className="es-upright es-upright-l" aria-hidden />
-                <div className="es-upright es-upright-r" aria-hidden />
-                <ul className="es-hangers">
-                  {rack.map((h) => {
-                    const active = activeId === h.id
-                    return (
-                      <li key={h.id} className="es-slot" style={{ '--glow': h.glow } as React.CSSProperties}>
-                        <button
-                          type="button"
-                          className={cn('es-hoodie', active && 'is-active')}
-                          aria-label={`${h.name}, ${formatPrice(HOODIE_PRICE)}. View details`}
-                          onMouseEnter={() => setActiveId(h.id)}
-                          onMouseLeave={() => setActiveId((id) => (id === h.id ? null : id))}
-                          onFocus={() => setActiveId(h.id)}
-                          onBlur={() => setActiveId((id) => (id === h.id ? null : id))}
-                          onPointerDown={(e) => handleHoodiePointerDown(h, e)}
-                          onClick={() => handleHoodieClick(h)}
-                        >
-                          <svg className="es-hanger" viewBox="0 0 24 54" aria-hidden>
-                            <path d="M3 13a9 9 0 1 1 14 7q-5 3-5 10v24" fill="none" stroke="currentColor" strokeWidth="3" />
-                          </svg>
-                          <span className="es-halo" aria-hidden />
-                          <span className="es-photo">
-                            <Image
-                              src={h.image}
-                              alt=""
-                              fill
-                              sizes="(max-width: 768px) 45vw, 280px"
-                              className="object-contain"
-                              draggable={false}
-                              priority={h.id === 'navy' || h.id === 'royal-blue' || h.id === 'red'}
-                            />
-                            <svg className="es-neck" viewBox="0 0 300 439" aria-hidden>
-                              <path d="M150 10v92" stroke="#aaa" strokeWidth="2" />
-                              <path d="M118 107Q150 86 184 107L177 117Q150 101 125 117Z" fill="#b58d61" />
-                            </svg>
-                          </span>
-                          <span className="es-pool" aria-hidden />
-                          <span className="es-label" aria-hidden>
-                            <span className="font-serif text-sm font-semibold uppercase tracking-wider">{h.color}</span>
-                          </span>
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </section>
+    <div className="showroom" ref={root} role="region" aria-label="Excelsior Sportswear">
+      {faces.map((panel, i) =>
+        createPortal(
+          <>
+            <Mark />
+            {walls[i].map((items, j) => {
+              const x = walls[i].length === 1 ? 0 : j ? 358 : -358
+              return (
+                <div
+                  className="stand"
+                  key={j}
+                  data-offset={x}
+                  style={{ transform: `translate3d(${x}px,0,150px) scale(${x ? 0.79 : 1})` }}
+                >
+                  <Rack items={items} onSelect={onSelect} />
+                </div>
+              )
+            })}
+          </>,
+          panel,
+          i.toString(),
+        ),
+      )}
+    </div>
   )
 }

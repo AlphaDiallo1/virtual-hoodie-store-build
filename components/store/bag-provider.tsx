@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, use, useMemo, useReducer } from 'react'
-import { HOODIE_PRICE, type HoodieSize } from '@/lib/products'
+import { PRODUCTS_BY_ID, type HoodieSize } from '@/lib/products'
 
 export const MAX_QTY = 10
 
@@ -50,7 +50,7 @@ export function BagProvider({ children }: { children: React.ReactNode }) {
     return {
       lines,
       count,
-      subtotal: count * HOODIE_PRICE,
+      subtotal: lines.reduce((sum, line) => sum + PRODUCTS_BY_ID.get(line.productId)!.price * line.qty, 0),
       add: (productId, size, qty) => dispatch({ type: 'add', productId, size, qty }),
       setQty: (key, qty) => dispatch({ type: 'setQty', key, qty }),
       remove: (key) => dispatch({ type: 'remove', key }),

@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { Minus, Plus } from 'lucide-react'
 import {
   HOODIES,
-  HOODIE_PRICE,
+  PANTS,
   HOODIE_SIZES,
   describeHoodie,
   formatPrice,
@@ -59,7 +59,7 @@ function ProductBody({
       <div className="relative aspect-[4/5] w-full shrink-0 bg-[#000] md:aspect-auto md:min-h-[560px]">
         <Image
           src={hoodie.image}
-          alt={`${hoodie.name}, front view, ES logo embroidered in ${hoodie.logo} on the left chest`}
+          alt={`${hoodie.name}, front view, ES logo embroidered in ${hoodie.logo} on the left ${hoodie.kind === "pants" ? "thigh" : "chest"}`}
           fill
           sizes="(max-width: 768px) 100vw, 480px"
           className="object-contain"
@@ -69,11 +69,10 @@ function ProductBody({
 
       <div className="flex flex-col gap-6 p-6 md:p-8">
         <div className="flex flex-col gap-2 pr-10">
-          <p className="text-sm uppercase tracking-widest text-muted-foreground">Excelsior Sportswear</p>
           <h2 id="product-title" className="font-serif text-4xl font-semibold uppercase leading-none tracking-wide text-balance">
             {hoodie.name}
           </h2>
-          <p className="text-xl tabular-nums text-primary">{formatPrice(HOODIE_PRICE)}</p>
+          <p className="text-xl tabular-nums text-primary">{formatPrice(hoodie.price)}</p>
         </div>
 
         <p className="leading-relaxed text-muted-foreground text-pretty">{describeHoodie(hoodie)}</p>
@@ -83,7 +82,7 @@ function ProductBody({
             Color <span className="text-muted-foreground">{hoodie.color}</span>
           </legend>
           <div className="flex flex-wrap gap-2">
-            {HOODIES.map((h) => (
+            {(hoodie.kind === 'pants' ? PANTS : HOODIES).map((h) => (
               <button
                 key={h.id}
                 type="button"
@@ -169,7 +168,7 @@ function ProductBody({
           className="mt-auto flex h-14 w-full items-center justify-between rounded-md bg-primary px-6 text-base font-semibold uppercase tracking-wider text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <span className="font-serif text-lg">Add to Bag</span>
-          <span className="tabular-nums">{formatPrice(HOODIE_PRICE * qty)}</span>
+          <span className="tabular-nums">{formatPrice(hoodie.price * qty)}</span>
         </button>
       </div>
     </div>

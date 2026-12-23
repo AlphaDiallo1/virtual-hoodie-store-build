@@ -7,9 +7,9 @@ const _geist = Geist({ subsets: ['latin'] })
 const _saira = Saira_Condensed({ subsets: ['latin'], weight: ['500', '600'] })
 
 export const metadata: Metadata = {
-  title: 'Excelsior Sportswear | Hoodies',
+  title: 'Excelsior Sportswear',
   description:
-    'Walk the Excelsior Sportswear store room. Pullover hoodies in nine colorways, $65, sizes S through 2XL.',
+    'Explore Excelsior Sportswear hoodies and open-hem sweatpants in nine colors, sizes S through 2XL.',
   generator: 'v0.app',
   manifest: '/manifest.json',
   icons: {

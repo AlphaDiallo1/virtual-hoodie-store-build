@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { Minus, Plus } from 'lucide-react'
-import { HOODIES_BY_ID, HOODIE_PRICE, formatPrice } from '@/lib/products'
+import { PRODUCTS_BY_ID, formatPrice } from '@/lib/products'
 import { MAX_QTY, useBag } from './bag-provider'
 import { Modal } from './modal'
 
@@ -23,12 +23,12 @@ export function BagDrawer({ open, onClose }: { open: boolean; onClose: () => voi
       {lines.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
           <p className="font-serif text-xl uppercase tracking-wide">Your bag is empty</p>
-          <p className="text-sm text-muted-foreground">Pick a hoodie off the rack to get started.</p>
+          <p className="text-sm text-muted-foreground">Pick an item off the rack to get started.</p>
         </div>
       ) : (
         <ul className="flex flex-1 flex-col overflow-y-auto">
           {lines.map((line) => {
-            const h = HOODIES_BY_ID.get(line.productId)
+            const h = PRODUCTS_BY_ID.get(line.productId)
             if (!h) return null
             return (
               <li key={line.key} className="flex gap-4 border-b border-border px-6 py-5">
@@ -40,10 +40,10 @@ export function BagDrawer({ open, onClose }: { open: boolean; onClose: () => voi
                     <div className="flex flex-col">
                       <p className="font-serif text-lg font-semibold uppercase leading-tight tracking-wide">{h.name}</p>
                       <p className="text-sm text-muted-foreground">
-                        Size {line.size} &middot; {formatPrice(HOODIE_PRICE)} each
+                        Size {line.size} &middot; {formatPrice(h.price)} each
                       </p>
                     </div>
-                    <p className="tabular-nums">{formatPrice(HOODIE_PRICE * line.qty)}</p>
+                    <p className="tabular-nums">{formatPrice(h.price * line.qty)}</p>
                   </div>
                   <div className="mt-auto flex items-center justify-between gap-2">
                     <div
