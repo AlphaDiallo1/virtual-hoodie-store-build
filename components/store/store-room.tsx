@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { rackLayout } from './fixtures'
 import { architecture } from './architecture'
 import Image from 'next/image'
 import { Group, PerspectiveCamera, Scene } from 'three'
@@ -47,21 +48,30 @@ function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
       ))}
       <div className="clothes">
         {items.map((item) => (
-          <button key={item.id} aria-label={item.name} onClick={() => onSelect(item)}>
+          <button id={`rack-${item.id}`} key={item.id} aria-label={item.name} onClick={() => onSelect(item)}>
             <svg className="hook" viewBox="0 0 32 54" fill="none" aria-hidden>
-              <path d="M5 15a11 11 0 1 1 18 8Q16 27 16 34V43" stroke="#938573" strokeWidth="4" />
-              <path d="M5 15a11 11 0 1 1 18 8Q16 27 16 34V43" stroke="#fff5dc" strokeWidth="1.4" />
+              <path d="M5 15a11 11 0 1 1 18 8Q16 27 16 34V43" stroke="#554632" strokeWidth="6" />
+              <path d="M5 15a11 11 0 1 1 18 8Q16 27 16 34V43" stroke="#ffdfae" strokeWidth="2.6" />
             </svg>
             <div className={'garment ' + item.kind}>
               <Image fill src={item.image} alt="" draggable={false} unoptimized loading="eager" />
               {item.kind === 'hoodie' ? (
                 <svg className="neck" viewBox="0 0 300 439" aria-hidden>
-                  <path d="M150 12V101" stroke="#a39680" strokeWidth="2.4" />
+                  <defs>
+                    <linearGradient id={'wood-' + item.id} x2="0" y2="1">
+                      <stop stopColor="#f0d4a5" />
+                      <stop offset=".48" stopColor="#ba8956" />
+                      <stop offset="1" stopColor="#704122" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M150 12V101" stroke="#d9c09a" strokeWidth="3.4" />
                   <path
                     d="M117 107Q150 85 184 107L177 118Q150 101 124 118Z"
-                    fill="#b28a5e"
+                    fill={`url(#wood-${item.id})`}
                     stroke="#755738"
                   />
+                  <path d="M122 108Q150 89 179 108" fill="none" stroke="#e1b585" strokeWidth="1.3" />
+                  <rect x="145" y="93" width="10" height="5" rx="2" fill="#cfab74" />
                 </svg>
               ) : (
                 <div className="clips" />
@@ -239,13 +249,13 @@ export function StoreRoom({ onSelect }: Props) {
           <>
             <Mark />
             {walls[i].map((items, j) => {
-              const x = walls[i].length === 1 ? 0 : j ? 358 : -358
+              const { x, scale } = rackLayout(i)[j]
               return (
                 <div
                   className="stand"
                   key={j}
                   data-offset={x}
-                  style={{ transform: `translate3d(${x}px,0,150px) scale(${x ? 0.79 : 1})` }}
+                  style={{ transform: `translate3d(${x}px,0,150px) scale(${scale})` }}
                 >
                   <Rack items={items} onSelect={onSelect} />
                 </div>

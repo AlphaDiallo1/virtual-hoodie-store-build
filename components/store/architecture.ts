@@ -1,3 +1,4 @@
+import { installFixtures } from './fixtures'
 import {
   CanvasTexture,
   Mesh,
@@ -105,11 +106,13 @@ export function architecture(host: HTMLElement, camera: PerspectiveCamera) {
     bar.rotateX(Math.PI / 2)
     room.add(bar)
   }
+  const removeFixtures = installFixtures(room)
   host.prepend(canvas)
   return {
     resize: (w: number, h: number) => renderer.setSize(w, h),
     draw: () => renderer.render(room, camera),
     dispose() {
+      removeFixtures()
       for (const resource of [
         wall,
         marble,

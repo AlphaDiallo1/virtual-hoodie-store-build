@@ -1,8 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import Image from 'next/image'
-import { Minus, Plus } from 'lucide-react'
+import { Minus, Plus, X } from 'lucide-react'
 import {
   HOODIES,
   PANTS,
@@ -12,39 +12,44 @@ import {
   type Hoodie,
   type HoodieSize,
 } from '@/lib/products'
-import { cn } from '@/lib/utils'
 import { MAX_QTY, useBag } from './bag-provider'
-import { Modal } from './modal'
 
 type Props = {
-  hoodie: Hoodie | null
+  hoodie: Hoodie
   onClose: () => void
-  onChange: (h: Hoodie) => void
+  onChange: (item: Hoodie) => void
   onAdded: () => void
 }
 
 export function ProductPanel({ hoodie, onClose, onChange, onAdded }: Props) {
-  return (
-    <Modal open={hoodie !== null} onClose={onClose} labelledBy="product-title" variant="panel">
-      {hoodie ? <ProductBody key={hoodie.id} hoodie={hoodie} onChange={onChange} onAdded={onAdded} /> : null}
-    </Modal>
-  )
-}
-
-function ProductBody({
-  hoodie,
-  onChange,
-  onAdded,
-}: {
-  hoodie: Hoodie
-  onChange: (h: Hoodie) => void
-  onAdded: () => void
-}) {
-  const { add } = useBag()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const preview = useRef<HTMLDivElement>(null)
+  const initial = useRef(hoodie.id)
   const [size, setSize] = useState<HoodieSize | null>(null)
   const [qty, setQty] = useState(1)
   const [error, setError] = useState(false)
-
+  const { add } = useBag()
+  useLayoutEffect(() => {
+    const sheet = dialog.current!
+    const source = document.getElementById('rack-' + initial.current)
+    const from = source?.querySelector('.garment')?.getBoundingClientRect()
+    source?.classList.add('lifted')
+    sheet.showModal()
+    const item = preview.current!
+    const to = item.getBoundingClientRect()
+    if (from && to.width && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const x = from.left + from.width / 2 - to.left - to.width / 2
+      const y = from.top + from.height / 2 - to.top - to.height / 2
+      item.animate(
+        [{ transform: `translate(${x}px,${y}px) scale(${from.height / to.height})` }, { transform: 'none' }],
+        { duration: 460, easing: 'cubic-bezier(.2,.78,.15,1)' },
+      )
+    }
+    return () => {
+      source?.classList.remove('lifted')
+      sheet.close()
+    }
+  }, [])
   const submit = () => {
     if (!size) {
       setError(true)
@@ -53,124 +58,86 @@ function ProductBody({
     add(hoodie.id, size, qty)
     onAdded()
   }
-
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto md:grid md:grid-cols-2">
-      <div className="relative aspect-[4/5] w-full shrink-0 bg-[#000] md:aspect-auto md:min-h-[560px]">
+    <dialog
+      ref={dialog}
+      className="fitting"
+      aria-labelledby="product-title"
+      onCancel={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose()
+      }}
+    >
+      <div className="floating-piece" ref={preview}>
         <Image
+          key={hoodie.id}
           src={hoodie.image}
-          alt={`${hoodie.name}, front view, ES logo embroidered in ${hoodie.logo} on the left ${hoodie.kind === "pants" ? "thigh" : "chest"}`}
+          alt={describeHoodie(hoodie)}
           fill
-          sizes="(max-width: 768px) 100vw, 480px"
+          unoptimized
           className="object-contain"
-          priority
         />
       </div>
-
-      <div className="flex flex-col gap-6 p-6 md:p-8">
-        <div className="flex flex-col gap-2 pr-10">
-          <h2 id="product-title" className="font-serif text-4xl font-semibold uppercase leading-none tracking-wide text-balance">
+      <div className="selection">
+        <div className="selection-top">
+          <h2 id="product-title" aria-live="polite">
             {hoodie.name}
           </h2>
-          <p className="text-xl tabular-nums text-primary">{formatPrice(hoodie.price)}</p>
+          <span>{formatPrice(hoodie.price)}</span>
+          <button aria-label="Close" onClick={onClose}>
+            <X size={19} />
+          </button>
         </div>
-
-        <p className="leading-relaxed text-muted-foreground text-pretty">{describeHoodie(hoodie)}</p>
-
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-3 text-sm">
-            Color <span className="text-muted-foreground">{hoodie.color}</span>
-          </legend>
-          <div className="flex flex-wrap gap-2">
-            {(hoodie.kind === 'pants' ? PANTS : HOODIES).map((h) => (
-              <button
-                key={h.id}
-                type="button"
-                onClick={() => onChange(h)}
-                aria-pressed={h.id === hoodie.id}
-                className={cn(
-                  'flex size-11 items-center justify-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
-                  h.id === hoodie.id ? 'border-primary' : 'border-border hover:border-foreground/50',
-                )}
-              >
-                <span className="size-7 rounded-full border border-foreground/15" style={{ backgroundColor: h.glow }} />
-                <span className="sr-only">{h.color}</span>
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset className="flex flex-col gap-3">
-          <legend className="mb-3 text-sm">Size</legend>
-          <div role="radiogroup" aria-label="Size" className="flex gap-2">
-            {HOODIE_SIZES.map((s) => (
-              <label
-                key={s}
-                className={cn(
-                  'flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-md border px-1 text-base font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary',
-                  size === s ? 'border-primary bg-primary text-primary-foreground' : 'border-border hover:border-foreground/50',
-                )}
-              >
-                <input
-                  type="radio"
-                  name="size"
-                  value={s}
-                  checked={size === s}
-                  onChange={() => {
-                    setSize(s)
-                    setError(false)
-                  }}
-                  className="sr-only"
-                />
-                {s}
-              </label>
-            ))}
-          </div>
-          {error ? (
-            <p role="alert" className="text-sm text-primary">
-              Choose a size to continue.
-            </p>
-          ) : null}
-        </fieldset>
-
-        <div className="flex flex-col gap-3">
-          <span id="qty-label" className="text-sm">
-            Quantity
-          </span>
-          <div role="group" aria-labelledby="qty-label" className="flex h-12 w-fit items-center rounded-md border border-border">
+        <div role="group" aria-label="Color" className="tones">
+          {(hoodie.kind === 'pants' ? PANTS : HOODIES).map((h) => (
             <button
-              type="button"
-              onClick={() => setQty((q) => Math.max(1, q - 1))}
-              disabled={qty <= 1}
-              className="flex size-12 items-center justify-center text-foreground disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-primary"
+              key={h.id}
+              title={h.color}
+              aria-label={h.color}
+              aria-pressed={hoodie.id === h.id}
+              onClick={() => onChange(h)}
             >
-              <Minus className="size-4" aria-hidden />
-              <span className="sr-only">Decrease quantity</span>
+              <i
+                style={{
+                  backgroundColor: h.id === 'black' ? '#101011' : h.id === 'navy' ? '#1b2757' : h.glow,
+                }}
+              />
             </button>
-            <output aria-live="polite" className="w-10 text-center tabular-nums">
-              {qty}
-            </output>
-            <button
-              type="button"
-              onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
-              disabled={qty >= MAX_QTY}
-              className="flex size-12 items-center justify-center text-foreground disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              <Plus className="size-4" aria-hidden />
-              <span className="sr-only">Increase quantity</span>
+          ))}
+        </div>
+        <fieldset className="measure">
+          <legend className="sr-only">Size</legend>
+          {HOODIE_SIZES.map((s) => (
+            <label key={s}>
+              <input
+                type="radio"
+                className="sr-only"
+                name="size"
+                checked={size === s}
+                onChange={() => {
+                  setSize(s)
+                  setError(false)
+                }}
+              />
+              {s}
+            </label>
+          ))}
+        </fieldset>
+        <div className="purchase">
+          <div>
+            <button aria-label="Decrease quantity" disabled={qty === 1} onClick={() => setQty(qty - 1)}>
+              <Minus size={15} />
+            </button>
+            <span>{qty}</span>
+            <button aria-label="Increase quantity" disabled={qty === MAX_QTY} onClick={() => setQty(qty + 1)}>
+              <Plus size={15} />
             </button>
           </div>
+          <button onClick={submit} aria-live="polite">
+            {error ? 'Select a size' : 'Add to Bag'} · {formatPrice(hoodie.price * qty)}
+          </button>
         </div>
-
-        <button
-          type="button"
-          onClick={submit}
-          className="mt-auto flex h-14 w-full items-center justify-between rounded-md bg-primary px-6 text-base font-semibold uppercase tracking-wider text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        >
-          <span className="font-serif text-lg">Add to Bag</span>
-          <span className="tabular-nums">{formatPrice(hoodie.price * qty)}</span>
-        </button>
       </div>
-    </div>
+    </dialog>
   )
 }

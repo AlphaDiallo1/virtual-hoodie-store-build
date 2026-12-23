@@ -36,15 +36,17 @@ function Store() {
         )}
       </main>
 
-      <ProductPanel
-        hoodie={selected}
-        onClose={() => setSelected(null)}
-        onChange={setSelected}
-        onAdded={() => {
-          setSelected(null)
-          setBagOpen(true)
-        }}
-      />
+      {selected && (
+        <ProductPanel
+          hoodie={selected}
+          onClose={() => setSelected(null)}
+          onChange={setSelected}
+          onAdded={() => {
+            setSelected(null)
+            setBagOpen(true)
+          }}
+        />
+      )}
       <BagDrawer open={bagOpen} onClose={() => setBagOpen(false)} />
     </div>
   )
