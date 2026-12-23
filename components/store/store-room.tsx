@@ -20,7 +20,24 @@ export function StoreRoom({ onSelect }: { onSelect: (h: Hoodie) => void }) {
     const room = roomRef.current
     if (!scene || !room) return
 
-    scene.scrollLeft = (scene.scrollWidth - scene.clientWidth) / 2
+    let userScrolled = false
+    const center = () => {
+      if (!userScrolled) scene.scrollLeft = (scene.scrollWidth - scene.clientWidth) / 2
+    }
+    center()
+    const ro = new ResizeObserver(() => {
+      center()
+      write()
+    })
+    ro.observe(room)
+    ro.observe(scene)
+    const markUser = () => {
+      userScrolled = true
+    }
+    scene.addEventListener('pointerdown', markUser, { passive: true })
+    scene.addEventListener('wheel', markUser, { passive: true })
+    scene.addEventListener('touchstart', markUser, { passive: true })
+    scene.addEventListener('keydown', markUser)
 
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
     const target = { x: 0, y: 0 }
@@ -30,7 +47,7 @@ export function StoreRoom({ onSelect }: { onSelect: (h: Hoodie) => void }) {
     const write = () => {
       const max = Math.max(1, scene.scrollWidth - scene.clientWidth)
       const progress = scene.scrollLeft / max - 0.5
-      room.style.setProperty('--sx', `${scene.scrollLeft}px`)
+      room.style.setProperty('--sx', `${(scene.scrollLeft - max / 2).toFixed(1)}px`)
       room.style.setProperty('--sp', progress.toFixed(4))
       room.style.setProperty('--mx', current.x.toFixed(4))
       room.style.setProperty('--my', current.y.toFixed(4))
@@ -68,6 +85,11 @@ export function StoreRoom({ onSelect }: { onSelect: (h: Hoodie) => void }) {
     scene.addEventListener('scroll', onScroll, { passive: true })
     return () => {
       cancelAnimationFrame(raf)
+      ro.disconnect()
+      scene.removeEventListener('pointerdown', markUser)
+      scene.removeEventListener('wheel', markUser)
+      scene.removeEventListener('touchstart', markUser)
+      scene.removeEventListener('keydown', markUser)
       scene.removeEventListener('pointermove', onPointerMove)
       scene.removeEventListener('scroll', onScroll)
     }
