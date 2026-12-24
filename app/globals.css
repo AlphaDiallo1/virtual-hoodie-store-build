@@ -274,9 +274,9 @@
 }
 .garment {
   position: relative;
-  margin-top: 32px;
-  height: 325px;
-  aspect-ratio: 667/977;
+  margin-top: 38px;
+  width: 230px;
+  height: 260px;
   filter: drop-shadow(0 15px 10px #0009);
   transform-origin: 50% 0;
   transition:
@@ -287,10 +287,19 @@
   object-fit: contain;
   pointer-events: none;
 }
-.neck {
+.showroom:not(.fallback) .hook {
+  display: none;
+}
+.garment.hoodie::before {
+  content: '';
   position: absolute;
-  inset: 0;
-  width: 100%;
+  top: -3px;
+  left: calc(50% - 4px);
+  width: 8px;
+  height: 5px;
+  background: linear-gradient(90deg, #815329, #ffe6b2, #87582a);
+  border-radius: 2px;
+  z-index: 1;
 }
 .garment.pants {
   height: 371px;
@@ -322,7 +331,7 @@
 }
 .clothes span {
   position: absolute;
-  top: 375px;
+  top: 320px;
   font-size: 16px;
   letter-spacing: 0.12em;
   color: #f8ebce;
@@ -336,7 +345,7 @@
   opacity: 1;
 }
 .clothes button:is(:hover, :focus-visible) .garment {
-  transform: scale(1.035);
+  transform: scale(1.025);
   filter: drop-shadow(0 12px 18px #eac38144) brightness(1.09);
 }
 @media (prefers-reduced-motion: reduce) {

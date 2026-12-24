@@ -50,32 +50,19 @@ function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
         {items.map((item) => (
           <button id={`rack-${item.id}`} key={item.id} aria-label={item.name} onClick={() => onSelect(item)}>
             <svg className="hook" viewBox="0 0 32 54" fill="none" aria-hidden>
-              <path d="M5 15a11 11 0 1 1 18 8Q16 27 16 34V43" stroke="#554632" strokeWidth="6" />
-              <path d="M5 15a11 11 0 1 1 18 8Q16 27 16 34V43" stroke="#ffdfae" strokeWidth="2.6" />
+              <path d="M5 15a11 11 0 1 1 18 8Q16 27 16 34V51" stroke="#554632" strokeWidth="6" />
+              <path d="M5 15a11 11 0 1 1 18 8Q16 27 16 34V51" stroke="#ffdfae" strokeWidth="2.6" />
             </svg>
             <div className={'garment ' + item.kind}>
-              <Image fill src={item.image} alt="" draggable={false} unoptimized loading="eager" />
-              {item.kind === 'hoodie' ? (
-                <svg className="neck" viewBox="0 0 300 439" aria-hidden>
-                  <defs>
-                    <linearGradient id={'wood-' + item.id} x2="0" y2="1">
-                      <stop stopColor="#f0d4a5" />
-                      <stop offset=".48" stopColor="#ba8956" />
-                      <stop offset="1" stopColor="#704122" />
-                    </linearGradient>
-                  </defs>
-                  <path d="M150 12V101" stroke="#d9c09a" strokeWidth="3.4" />
-                  <path
-                    d="M117 107Q150 85 184 107L177 118Q150 101 124 118Z"
-                    fill={`url(#wood-${item.id})`}
-                    stroke="#755738"
-                  />
-                  <path d="M122 108Q150 89 179 108" fill="none" stroke="#e1b585" strokeWidth="1.3" />
-                  <rect x="145" y="93" width="10" height="5" rx="2" fill="#cfab74" />
-                </svg>
-              ) : (
-                <div className="clips" />
-              )}
+              <Image
+                fill
+                src={item.kind === 'hoodie' ? `/rack/${item.id}.webp` : item.image}
+                alt=""
+                draggable={false}
+                unoptimized
+                loading="eager"
+              />
+              {item.kind === 'pants' && <div className="clips" />}
             </div>
             <span>{item.color}</span>
           </button>
@@ -146,6 +133,12 @@ export function StoreRoom({ onSelect }: Props) {
     }
     const observer = new ResizeObserver(resize)
     observer.observe(host)
+    const lifted = new MutationObserver(() => {
+      const buttons = Array.from(host.querySelectorAll('.clothes button'))
+      background?.lift(buttons.findIndex((button) => button.classList.contains('lifted')))
+      draw()
+    })
+    lifted.observe(host, { subtree: true, attributes: true, attributeFilter: ['class'] })
     resize()
     function animate(t: number) {
       yaw += (target - yaw) * (1 - Math.exp(-t - last / 105))
@@ -236,6 +229,7 @@ export function StoreRoom({ onSelect }: Props) {
     window.addEventListener('keydown', key, { signal })
     return () => {
       ctrl.abort()
+      lifted.disconnect()
       observer.disconnect()
       background?.dispose()
       cancelAnimationFrame(frame)

@@ -1,5 +1,8 @@
 import {
   CanvasTexture,
+  CatmullRomCurve3,
+  TubeGeometry,
+  Vector3,
   Color,
   CylinderGeometry,
   DirectionalLight,
@@ -61,6 +64,21 @@ export function installFixtures(scene: Scene) {
     metal.setMatrixAt(metal.count, piece.matrixWorld)
     metal.setColorAt(metal.count++, new Color(tint))
   }
+  // Rail radius 8, hook radius 2. The hook is tangent to the top of the rail.
+  const curve = new CatmullRomCurve3([
+    new Vector3(-8, -2, -10),
+    new Vector3(-6, 6, -8),
+    new Vector3(0, 10, 0),
+    new Vector3(6, 6, 8),
+    new Vector3(8, 0, 10),
+    new Vector3(6, -7, 8),
+    new Vector3(0, -15, 0),
+    new Vector3(0, -27, 0),
+    new Vector3(0, -35, 0),
+  ])
+  const hookShape = new TubeGeometry(curve, 40, 2, 12, false)
+  const brass = new MeshPhongMaterial({ color: 0xe1be84, specular: 0xfff9dc, shininess: 40 })
+  const hooks: Mesh[] = []
   const fabric = new PlaneGeometry(144, 746, 96, 18)
   const points = fabric.attributes.position
   for (let j = 0; j < points.count; j++) {
@@ -95,6 +113,14 @@ export function installFixtures(scene: Scene) {
       frame.position.set(x, -350, -650).applyEuler(frame.rotation)
       frame.scale.setScalar(scale)
       cylinder(0, 454, 0, 8, 785, steel, 'x')
+      // Match the 730-unit garment row in the CSS3D layer.
+      for (const slot of [-1, 0, 1]) {
+        const hook = new Mesh(hookShape, brass)
+        hook.position.set(x + (scale * slot * 730) / 3, -350 + 454 * scale, -650)
+        hook.scale.setScalar(scale)
+        hooks.push(hook)
+        wall.add(hook)
+      }
       for (const sign of [-1, 1]) {
         const u = sign * 391
         cylinder(u, 236, 0, 9, 446, steel)
@@ -119,8 +145,16 @@ export function installFixtures(scene: Scene) {
       }
     }
   }
-  return () => {
-    scene.remove(group)
-    for (const item of [metal, tube, finish, fabric, velvet, map, shadow, patch]) item.dispose()
+  return {
+    lift(index: number) {
+      hooks.forEach((hook, i) => {
+        hook.visible = i !== index
+      })
+    },
+    dispose() {
+      scene.remove(group)
+      for (const item of [hookShape, brass, metal, tube, finish, fabric, velvet, map, shadow, patch])
+        item.dispose()
+    },
   }
 }
