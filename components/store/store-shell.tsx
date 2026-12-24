@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { StoreIntro } from './store-intro'
+import { useCallback, useState } from 'react'
 import { ShoppingBag } from 'lucide-react'
 import type { Hoodie } from '@/lib/products'
 import { BagProvider, useBag } from './bag-provider'
@@ -17,13 +18,18 @@ export function StoreShell() {
 }
 
 function Store() {
+  const [intro, setIntro] = useState(true)
+  const [ready, setReady] = useState(false)
+  const reveal = useCallback(() => setIntro(false), [])
+  const roomReady = useCallback(() => setReady(true), [])
   const [selected, setSelected] = useState<Hoodie | null>(null)
   const [bagOpen, setBagOpen] = useState(false)
   const { count } = useBag()
   return (
     <div className="h-dvh overflow-hidden">
-      <main className="h-full">
-        <StoreRoom onSelect={setSelected} />
+      {intro && <StoreIntro ready={ready} onExit={reveal} />}
+      <main className="h-full" inert={intro}>
+        <StoreRoom onReady={roomReady} onSelect={setSelected} />
         {count > 0 && (
           <button
             aria-label={`Shopping bag, ${count} items`}

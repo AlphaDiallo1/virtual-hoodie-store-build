@@ -1,6 +1,6 @@
 'use client'
 
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { rackLayout } from './fixtures'
 import { architecture } from './architecture'
@@ -72,9 +72,25 @@ function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
   )
 }
 
-export function StoreRoom({ onSelect }: Props) {
+export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }) {
   const root = useRef<HTMLDivElement>(null)
   const [faces, setFaces] = useState<HTMLElement[]>([])
+  useEffect(() => {
+    if (!faces.length) return
+    let active = true
+    let frame = 0
+    const floor = new window.Image()
+    floor.src = '/store/marble-floor.png'
+    const products = faces.flatMap(face => Array.from(face.querySelectorAll('img')))
+    Promise.allSettled([floor, ...products].map(image => image.decode())).then(() => {
+      if (active) frame = requestAnimationFrame(onReady)
+    })
+    return () => {
+      active = false
+      cancelAnimationFrame(frame)
+    }
+  }, [faces, onReady])
+
   useLayoutEffect(() => {
     const host = root.current!
     const scene = new Scene()
@@ -202,7 +218,7 @@ export function StoreRoom({ onSelect }: Props) {
       turn(target - (delta * (e.deltaMode === 1 ? 16 : 1)) / focal)
     }
     function key(e: KeyboardEvent) {
-      if (document.querySelector('dialog[open]')) return
+      if (host.closest('[inert]') || document.querySelector('dialog[open]')) return
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault()
         turn((Math.round(target / quarter) + (e.key === 'ArrowLeft' ? 1 : -1)) * quarter)
