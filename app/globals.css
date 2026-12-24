@@ -385,7 +385,7 @@
   flex: 1;
   min-height: 140px;
   width: min(87vw, 50vh);
-  pointer-events: none;
+  pointer-events: auto;
   filter: drop-shadow(0 20px 18px #0008) drop-shadow(0 0 25px #fff2);
 }
 .selection {

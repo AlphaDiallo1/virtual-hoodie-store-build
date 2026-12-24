@@ -1,17 +1,9 @@
 'use client'
 
 import { useLayoutEffect, useRef, useState } from 'react'
-import Image from 'next/image'
+import { GarmentViewer } from './garment-viewer'
 import { Minus, Plus, X } from 'lucide-react'
-import {
-  HOODIES,
-  PANTS,
-  HOODIE_SIZES,
-  describeHoodie,
-  formatPrice,
-  type Hoodie,
-  type HoodieSize,
-} from '@/lib/products'
+import { HOODIES, PANTS, HOODIE_SIZES, formatPrice, type Hoodie, type HoodieSize } from '@/lib/products'
 import { MAX_QTY, useBag } from './bag-provider'
 
 type Props = {
@@ -69,14 +61,7 @@ export function ProductPanel({ hoodie, onClose, onChange, onAdded }: Props) {
       }}
     >
       <div className="floating-piece" ref={preview}>
-        <Image
-          key={hoodie.id}
-          src={hoodie.image}
-          alt={describeHoodie(hoodie)}
-          fill
-          unoptimized
-          className="object-contain"
-        />
+        <GarmentViewer item={hoodie} />
       </div>
       <div className="selection">
         <div className="selection-top">
