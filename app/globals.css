@@ -105,7 +105,7 @@
   overflow: clip;
   touch-action: none;
   user-select: none;
-  background: #e5e5e4;
+  background: #15111b;
 }
 .wall,
 .marble,
@@ -125,7 +125,7 @@
   transform-style: preserve-3d;
 }
 .fallback .wall {
-  background: linear-gradient(#ccc, #fff 15%, #eee 60%, #ddd);
+  background: url(/signal/wall.webp) center / cover;
   border-block: 3px solid #ccc;
 }
 .marble,
@@ -133,10 +133,10 @@
   height: 1600px;
 }
 .marble {
-  background: radial-gradient(#fafaf9, #d2d2d1);
+  background: radial-gradient(#664473, #201727);
 }
 .soffit {
-  background: #e5e5e4;
+  background: #15111b;
   box-shadow: inset 0 0 70px #0002;
 }
 .soffit:before,
@@ -205,19 +205,19 @@
   translate: -50%;
   width: 148px;
   color: #090909;
-  filter: drop-shadow(0 4px 3px #0003);
+  filter: drop-shadow(0 4px 3px #000);
 }
 .wall-name {
   position: absolute;
   top: 199px;
   width: 100%;
   transform: translateZ(3px);
-  color: #101010;
+  color: #f5e8ff;
   text-align: center;
   font: 800 29px/1 Arial, sans-serif;
   letter-spacing: .23em;
   text-indent: .23em;
-  text-shadow: 0 3px 3px #0002;
+  text-shadow: 0 3px 3px #000, 0 1px #4b3051;
 }
 .stand {
   position: absolute;
@@ -330,7 +330,7 @@
   margin-top: 38px;
   width: 230px;
   height: 260px;
-  filter: drop-shadow(0 3px 2px #0002) drop-shadow(3px 15px 10px #0003);
+  filter: drop-shadow(0 3px 2px #0006) drop-shadow(3px 15px 10px #000a);
   transform-origin: 50% 0;
   transition: transform 0.28s;
 }
@@ -385,7 +385,7 @@
   top: 320px;
   font-size: 16px;
   letter-spacing: 0.12em;
-  color: #171717;
+  color: #fff;
   opacity: 0;
   transition: opacity 0.25s;
 }

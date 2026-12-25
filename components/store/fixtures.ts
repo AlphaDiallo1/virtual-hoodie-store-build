@@ -21,8 +21,8 @@ import {
 export function rackLayout(side: number) {
   return side % 2
     ? [
-        { x: -358, scale: 0.79 },
-        { x: 358, scale: 0.79 },
+        { x: -307, scale: 0.7 },
+        { x: 307, scale: 0.7 },
       ]
     : [{ x: 0, scale: 1 }]
 }
@@ -30,10 +30,10 @@ export function rackLayout(side: number) {
 export function installFixtures(scene: Scene) {
   const group = new Group()
   scene.add(group)
-  group.add(new HemisphereLight(0xffffff, 0x999999, 1.1))
+  group.add(new HemisphereLight(0xf7d7ff, 0x77558a, 1.1))
   for (let i = 0; i < 4; i++) {
     const phi = (i * Math.PI) / 2 + 0.35
-    const light = new DirectionalLight(i % 2 ? 0xffffff : 0xf6f9ff, 1.3)
+    const light = new DirectionalLight(i % 2 ? 0xe0a7ff : 0xffedff, 1.3)
     light.position.set(Math.cos(phi), 0.8, Math.sin(phi))
     group.add(light)
   }
@@ -45,7 +45,7 @@ export function installFixtures(scene: Scene) {
   const piece = new Object3D(),
     frame = new Object3D()
   frame.add(piece)
-  const steel = 0x98989a,
+  const steel = 0xa590ae,
     graphite = 0x292a2c,
     rubber = 0x1b1917
   function cylinder(
@@ -79,15 +79,6 @@ export function installFixtures(scene: Scene) {
   const hookShape = new TubeGeometry(curve, 40, 2, 12, false)
   const chrome = new MeshPhongMaterial({ color: 0xa2a4a6, specular: 0xffffff, shininess: 40 })
   const hooks: Mesh[] = []
-  const fabric = new PlaneGeometry(144, 746, 96, 18)
-  const points = fabric.attributes.position
-  for (let j = 0; j < points.count; j++) {
-    const y = points.getY(j) / 746
-    const phase = points.getX(j) * 0.245 + 0.4 * Math.cos(y * 6 + points.getX(j) * 0.025)
-    points.setZ(j, (9 + 3 * y) * Math.sin(phase) + 2 * Math.cos(2 * phase))
-  }
-  fabric.computeVertexNormals()
-  const velvet = new MeshPhongMaterial({ color: 0x898988, specular: 0x181818, shininess: 7 })
   const shade = document.createElement('canvas')
   shade.width = shade.height = 128
   const ctx = shade.getContext('2d')!
@@ -103,11 +94,6 @@ export function installFixtures(scene: Scene) {
     const wall = new Group()
     wall.rotation.y = (-side * Math.PI) / 2
     group.add(wall)
-    for (const sign of [-1, 1]) {
-      const curtain = new Mesh(fabric, velvet)
-      curtain.position.set(710 * sign, 32, -774)
-      wall.add(curtain)
-    }
     for (const { x, scale } of rackLayout(side)) {
       frame.rotation.y = wall.rotation.y
       frame.position.set(x, -350, -650).applyEuler(frame.rotation)
@@ -161,7 +147,7 @@ export function installFixtures(scene: Scene) {
     },
     dispose() {
       scene.remove(group)
-      for (const item of [hookShape, chrome, metal, tube, finish, fabric, velvet, map, shadow, patch])
+      for (const item of [hookShape, chrome, metal, tube, finish, map, shadow, patch])
         item.dispose()
     },
   }
