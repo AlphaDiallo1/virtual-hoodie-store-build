@@ -125,13 +125,17 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     setFaces(panels)
 
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-    let yaw = 0,
+    // Keep the horizon upright even when looking straight toward the ceiling.
+    const limitPitch = (angle: number) => Math.max(-quarter, Math.min(quarter, angle))
+    let pitch = 0,
+      targetPitch = 0,
+      yaw = 0,
       target = 0,
       frame = 0,
       focal = 1,
       last = 0
     function draw() {
-      camera.rotation.y = yaw
+      camera.rotation.set(pitch, yaw, 0, 'YXZ')
       background?.draw()
       renderer.render(scene, camera)
     }
@@ -157,15 +161,20 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     lifted.observe(host, { subtree: true, attributes: true, attributeFilter: ['class'] })
     resize()
     function animate(t: number) {
-      yaw += (target - yaw) * (1 - Math.exp(-t - last / 105))
+      const blend = 1 - Math.exp(-Math.max(0, t - last) / 105)
+      yaw += (target - yaw) * blend
+      pitch += (targetPitch - pitch) * blend
+      if (Math.abs(targetPitch - pitch) < 0.0004) pitch = targetPitch
       last = t
       if (Math.abs(target - yaw) < 0.0004) yaw = target
       draw()
-      frame = yaw === target ? 0 : requestAnimationFrame(animate)
+      frame = yaw === target && pitch === targetPitch ? 0 : requestAnimationFrame(animate)
     }
-    function turn(angle: number) {
+    function turn(angle: number, tilt = targetPitch) {
+      targetPitch = limitPitch(tilt)
       target = angle
       if (reduced.matches) {
+        pitch = targetPitch
         yaw = target
         draw()
       } else if (!frame) {
@@ -173,25 +182,30 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
         frame = requestAnimationFrame(animate)
       }
     }
-    let drag: { id: number; x: number; time: number; speed: number; moved: boolean } | null = null
+    let drag: { id: number; x: number; y: number; time: number; speed: number; moved: boolean } | null = null
     let suppress = false
     function down(e: PointerEvent) {
       if (!e.isPrimary || e.button !== 0) return
       cancelAnimationFrame(frame)
       frame = 0
       target = yaw
+      targetPitch = pitch
       suppress = false
-      drag = { id: e.pointerId, x: e.clientX, time: e.timeStamp, speed: 0, moved: false }
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, time: e.timeStamp, speed: 0, moved: false }
     }
     function move(e: PointerEvent) {
       if (!drag || e.pointerId !== drag.id) return
       const dx = e.clientX - drag.x
-      if (!drag.moved && Math.abs(dx) < 5) return
+      const dy = e.clientY - drag.y
+      if (!drag.moved && Math.hypot(dx, dy) < 5) return
       drag.moved = true
       host.setPointerCapture(e.pointerId)
       const step = dx / focal
       drag.speed = 0.6 * drag.speed + (0.4 * step) / Math.max(8, e.timeStamp - drag.time)
       drag.x = e.clientX
+      drag.y = e.clientY
+      pitch = limitPitch(pitch + dy / focal)
+      targetPitch = pitch
       drag.time = e.timeStamp
       yaw += step
       target = yaw
@@ -219,7 +233,13 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     }
     function key(e: KeyboardEvent) {
       if (host.closest('[inert]') || document.querySelector('dialog[open]')) return
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault()
+        turn(target, targetPitch + (e.key === 'ArrowUp' ? 1 : -1) * quarter / 6)
+      } else if (e.key === 'Home') {
+        e.preventDefault()
+        turn(target, 0)
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault()
         turn((Math.round(target / quarter) + (e.key === 'ArrowLeft' ? 1 : -1)) * quarter)
       }
@@ -231,7 +251,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       if (index < 0) return
       const offset = Number(button.closest<HTMLElement>('[data-offset]')?.dataset.offset || 0)
       const angle = -index * quarter - Math.atan(offset / 650)
-      turn(angle + Math.round((yaw - angle) / (4 * quarter)) * 4 * quarter)
+      turn(angle + Math.round((yaw - angle) / (4 * quarter)) * 4 * quarter, 0)
     }
     const ctrl = new AbortController()
     const { signal } = ctrl
