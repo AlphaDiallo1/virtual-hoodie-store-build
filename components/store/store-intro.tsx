@@ -14,10 +14,8 @@ export function StoreIntro({ ready, onExit }: { ready: boolean; onExit: () => vo
     Promise.allSettled(animations.map((animation) => animation.finished)).then(() => {
       if (active) setFinished(true)
     })
-    const timeout = window.setTimeout(() => setLeaving(true), 10000)
     return () => {
       active = false
-      window.clearTimeout(timeout)
     }
   }, [])
 

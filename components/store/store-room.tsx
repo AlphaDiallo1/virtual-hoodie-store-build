@@ -116,14 +116,22 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     if (!faces.length) return
     let active = true
     let frame = 0
-    const floor = new window.Image()
-    floor.src = '/store/marble-floor.png'
-    const products = faces.flatMap(face => Array.from(face.querySelectorAll('img')))
-    Promise.allSettled([floor, ...products].map(image => image.decode())).then(() => {
-      if (active) frame = requestAnimationFrame(onReady)
-    })
+    // Give the browser a paint between decoding and revealing the filtered layers.
+    const images = faces.flatMap(face => Array.from(face.querySelectorAll('img')))
+    const reveal = () => {
+      if (!active) return
+      active = false
+      window.clearTimeout(timeout)
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(onReady)
+      })
+    }
+    // A stalled image must not trap customers behind the intro.
+    const timeout = window.setTimeout(reveal, 10000)
+    Promise.allSettled(images.map(image => image.decode())).then(reveal)
     return () => {
       active = false
+      window.clearTimeout(timeout)
       cancelAnimationFrame(frame)
     }
   }, [faces, onReady])
@@ -294,6 +302,10 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     const { signal } = ctrl
     host.addEventListener('pointerdown', down, { signal })
     host.addEventListener('pointermove', move, { signal })
+    // A stationary cursor over the intro should not lift a hoodie on entry.
+    host.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'mouse') host.classList.add('mouse-active')
+    }, { once: true, signal })
     host.addEventListener('pointerup', up, { signal })
     host.addEventListener('pointercancel', up, { signal })
     host.addEventListener('click', click, { capture: true, signal })

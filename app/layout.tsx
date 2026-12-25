@@ -37,9 +37,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="bg-background">
-      <head>
-        <link rel="preload" as="image" href="/store/marble-floor.png" />
-      </head>
       <body className="antialiased">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
