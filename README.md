@@ -38,3 +38,5 @@ pnpm start
 ## Before taking orders
 
 Configure shipping, taxes, inventory and returns. Connect a hosted payment provider such as Stripe Checkout. Validate products, prices, quantities and stock on the server. Verify webhook signatures and record each paid order only once before fulfillment. Keep credentials in server-side environment variables. Test purchases, cancellations and refunds before enabling live payments.
+
+[Gallery photography credits and licenses](public/gallery/credits.html)

@@ -138,6 +138,14 @@ export function installFixtures(scene: Scene) {
           cylinder(u, 17, end * 68, 10.5, 6, graphite, 'z')
           cylinder(u, 5, end * 56, 12, 10, rubber)
         }
+        // Keep tight wheel shadows inside the broader pool of shade under the stand.
+        for (const end of [-1, 1]) {
+          const wheel = new Mesh(patch, shadow)
+          wheel.rotation.x = -Math.PI / 2
+          wheel.scale.set(0.38 * scale, 0.15 * scale, 1)
+          wheel.position.set(x + u * scale, -348, -650 + end * 56 * scale)
+          wall.add(wheel)
+        }
         const contact = new Mesh(patch, shadow)
         contact.rotation.x = -Math.PI / 2
         contact.position.set(x + u * scale, -349, -650)

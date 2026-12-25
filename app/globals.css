@@ -153,6 +153,51 @@
   border: 3px solid #ead9b9;
   box-shadow: 0 0 22px #ffd69255;
 }
+.wall-print {
+  position: absolute;
+  top: 176px;
+  transform: translate3d(-50%, -50%, 9px);
+  width: 270px;
+  height: 182px;
+  border: 6px solid #141414;
+  padding: 8px;
+  background: #faf9f7;
+  box-shadow: inset 0 2px 5px #0005, 0 3px 0 #353535, 1px 6px 5px #0004, 3px 17px 24px -6px #0005;
+}
+.wall-print.portrait {
+  width: 175px;
+  height: 216px;
+}
+.wall-print div {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  box-shadow: 0 0 0 1px #0002;
+}
+.wall-print img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  filter: grayscale(1) contrast(1.12);
+  -webkit-user-drag: none;
+}
+.wall-print.landscape img {
+  max-width: none;
+  width: 200%;
+  height: 200%;
+  object-fit: fill;
+  transform: scale(1.01);
+  filter: none;
+}
+.wall-print div::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(123deg, #fff2, transparent 44%, transparent 80%, #fff1);
+  box-shadow: inset 1px 3px 6px #0005;
+}
 .monogram {
   transform: translateZ(3px);
   position: absolute;
@@ -286,7 +331,7 @@
   margin-top: 38px;
   width: 230px;
   height: 260px;
-  filter: drop-shadow(0 13px 11px #0004);
+  filter: drop-shadow(0 3px 2px #0002) drop-shadow(3px 15px 10px #0003);
   transform-origin: 50% 0;
   transition:
     transform 0.28s,
@@ -355,7 +400,7 @@
 }
 .clothes button:is(:hover, :focus-visible) .garment {
   transform: scale(1.025);
-  filter: drop-shadow(0 12px 18px #0003) brightness(1.09);
+  filter: drop-shadow(2px 6px 5px #0002) drop-shadow(5px 20px 15px #0004) brightness(1.05);
 }
 @media (prefers-reduced-motion: reduce) {
   .garment,

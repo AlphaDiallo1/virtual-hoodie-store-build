@@ -18,6 +18,43 @@ const walls = [
 ]
 type Props = { onSelect: (item: Hoodie) => void }
 
+const portraits = [
+  ['james', 'LeBron James', 'Erik Drost · CC BY 2.0'],
+  ['jordan', 'Michael Jordan', 'Lipofsky Basketballphoto.com · CC BY-SA 3.0'],
+  ['king', 'Dr. Martin Luther King Jr.', 'Dick DeMarsico'],
+  ['ali', 'Muhammad Ali', 'Ira Rosenberg'],
+]
+const running = ['Sprinter at the start', 'Track from above', 'Runners climbing a ridge', 'Stadium stairs']
+
+function Gallery({ wall }: { wall: number }) {
+  return [0, 1].map((side) => {
+    const index = wall * 2 + side
+    const portrait = portraits[index]
+    const label = portrait ? portrait[1] + ' by ' + portrait[2] : running[index - 4]
+    return (
+      <figure
+        key={side}
+        className={'wall-print ' + (portrait ? 'portrait' : 'landscape')}
+        style={{ left: side ? '70%' : '30%' }}
+        title={label}
+      >
+        <div>
+          <Image
+            src={portrait ? '/gallery/' + portrait[0] + '.webp' : '/gallery/running.webp'}
+            alt={label}
+            unoptimized
+            loading="eager"
+            width={portrait ? 700 : 1536}
+            height={portrait ? 900 : 1024}
+            style={portrait ? undefined : { left: side ? '-100%' : 0, top: wall === 3 ? '-100%' : 0 }}
+          />
+        </div>
+        <a href="/gallery/credits.html" target="_blank" rel="noopener" aria-label={label + " — gallery credits"} className="absolute inset-0" draggable={false} />
+      </figure>
+    )
+  })
+}
+
 function Mark() {
   return (
     <svg
@@ -246,7 +283,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     }
     function focus(e: FocusEvent) {
       const button = e.target as HTMLElement
-      if (!button.matches('button:focus-visible')) return
+      if (!button.matches('button:focus-visible, .wall-print a:focus-visible')) return
       const index = panels.findIndex((panel) => panel.contains(button))
       if (index < 0) return
       const offset = Number(button.closest<HTMLElement>('[data-offset]')?.dataset.offset || 0)
@@ -277,6 +314,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       {faces.map((panel, i) =>
         createPortal(
           <>
+            <Gallery wall={i} />
             <Mark />
             <div className="wall-name" aria-hidden="true">EXCELSIOR</div>
             {walls[i].map((items, j) => {
