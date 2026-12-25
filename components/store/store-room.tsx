@@ -278,6 +278,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
         createPortal(
           <>
             <Mark />
+            <div className="wall-name" aria-hidden="true">EXCELSIOR</div>
             {walls[i].map((items, j) => {
               const { x, scale } = rackLayout(i)[j]
               return (

@@ -30,15 +30,15 @@ export function rackLayout(side: number) {
 export function installFixtures(scene: Scene) {
   const group = new Group()
   scene.add(group)
-  group.add(new HemisphereLight(0xfff6eb, 0x827671, 1.1))
+  group.add(new HemisphereLight(0xffffff, 0x999999, 1.1))
   for (let i = 0; i < 4; i++) {
     const phi = (i * Math.PI) / 2 + 0.35
-    const light = new DirectionalLight(i % 2 ? 0xffebcf : 0xe1ecff, 1.3)
+    const light = new DirectionalLight(i % 2 ? 0xffffff : 0xf6f9ff, 1.3)
     light.position.set(Math.cos(phi), 0.8, Math.sin(phi))
     group.add(light)
   }
   const tube = new CylinderGeometry(1, 1, 1, 32)
-  const finish = new MeshPhongMaterial({ specular: 0xfff2d7, shininess: 58 })
+  const finish = new MeshPhongMaterial({ specular: 0xffffff, shininess: 58 })
   const metal = new InstancedMesh(tube, finish, 256)
   metal.count = 0
   group.add(metal)
@@ -46,7 +46,7 @@ export function installFixtures(scene: Scene) {
     frame = new Object3D()
   frame.add(piece)
   const steel = 0x98989a,
-    gold = 0xbd8e4d,
+    graphite = 0x292a2c,
     rubber = 0x1b1917
   function cylinder(
     x: number,
@@ -77,7 +77,7 @@ export function installFixtures(scene: Scene) {
     new Vector3(0, -35, 0),
   ])
   const hookShape = new TubeGeometry(curve, 40, 2, 12, false)
-  const brass = new MeshPhongMaterial({ color: 0xe1be84, specular: 0xfff9dc, shininess: 40 })
+  const chrome = new MeshPhongMaterial({ color: 0xa2a4a6, specular: 0xffffff, shininess: 40 })
   const hooks: Mesh[] = []
   const fabric = new PlaneGeometry(144, 746, 96, 18)
   const points = fabric.attributes.position
@@ -87,12 +87,12 @@ export function installFixtures(scene: Scene) {
     points.setZ(j, (9 + 3 * y) * Math.sin(phase) + 2 * Math.cos(2 * phase))
   }
   fabric.computeVertexNormals()
-  const velvet = new MeshPhongMaterial({ color: 0x222124, specular: 0x302c28, shininess: 7 })
+  const velvet = new MeshPhongMaterial({ color: 0x898988, specular: 0x181818, shininess: 7 })
   const shade = document.createElement('canvas')
   shade.width = shade.height = 128
   const ctx = shade.getContext('2d')!
   const gradient = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
-  gradient.addColorStop(0, '#000e')
+  gradient.addColorStop(0, '#0007')
   gradient.addColorStop(1, '#0000')
   ctx.fillStyle = gradient
   ctx.fillRect(0, 0, 128, 128)
@@ -115,7 +115,7 @@ export function installFixtures(scene: Scene) {
       cylinder(0, 454, 0, 8, 785, steel, 'x')
       // Match the 730-unit garment row in the CSS3D layer.
       for (const slot of [-1, 0, 1]) {
-        const hook = new Mesh(hookShape, brass)
+        const hook = new Mesh(hookShape, chrome)
         hook.position.set(x + (scale * slot * 730) / 3, -350 + 454 * scale, -650)
         hook.scale.setScalar(scale)
         hooks.push(hook)
@@ -124,18 +124,18 @@ export function installFixtures(scene: Scene) {
       for (const sign of [-1, 1]) {
         const u = sign * 391
         cylinder(u, 236, 0, 9, 446, steel)
-        cylinder(u, 453, 0, 13, 27, gold)
+        cylinder(u, 453, 0, 13, 27, graphite)
         cylinder(u, 468, 0, 11, 4, steel)
         cylinder(u, 453, 13, 3, 3, rubber, 'z')
-        cylinder(u, 453, 15, 1.5, 2, gold, 'z')
+        cylinder(u, 453, 15, 1.5, 2, graphite, 'z')
         for (const y of [38, 130, 434]) {
-          cylinder(u, y, 0, 10, 9, gold)
+          cylinder(u, y, 0, 10, 9, graphite)
           cylinder(u, y + 5, 0, 10, 2, rubber)
         }
         cylinder(u, 17, 0, 10, 138, steel, 'z')
-        cylinder(u, 23, 0, 14, 19, gold)
+        cylinder(u, 23, 0, 14, 19, graphite)
         for (const end of [-1, 1]) {
-          cylinder(u, 17, end * 68, 10.5, 6, gold, 'z')
+          cylinder(u, 17, end * 68, 10.5, 6, graphite, 'z')
           cylinder(u, 5, end * 56, 12, 10, rubber)
         }
         const contact = new Mesh(patch, shadow)
@@ -153,7 +153,7 @@ export function installFixtures(scene: Scene) {
     },
     dispose() {
       scene.remove(group)
-      for (const item of [hookShape, brass, metal, tube, finish, fabric, velvet, map, shadow, patch])
+      for (const item of [hookShape, chrome, metal, tube, finish, fabric, velvet, map, shadow, patch])
         item.dispose()
     },
   }
