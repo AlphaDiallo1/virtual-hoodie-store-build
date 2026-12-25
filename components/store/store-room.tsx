@@ -207,7 +207,8 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       yaw = 0,
       target = 0,
       frame = 0,
-      focal = 1,
+      horizontalRate = 0,
+      verticalRate = 0,
       last = 0
     function draw() {
       camera.rotation.set(pitch, yaw, 0, 'YXZ')
@@ -218,7 +219,11 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       const w = host.clientWidth,
         h = host.clientHeight
       if (!w || !h) return
-      focal = Math.min(h * 0.77, w * (w < h ? 0.505 : 0.56))
+      // Use continuous framing across orientation changes. A full drag pans
+      // one visible field of view, even on tall screens with a short focal length.
+      const focal = Math.max(Math.min(h * 0.77, w * 0.505), w * 0.41)
+      horizontalRate = (2 * Math.atan(w / (2 * focal))) / w
+      verticalRate = Math.min(quarter, 2 * Math.atan(h / (2 * focal))) / h
       camera.aspect = w / h
       camera.fov = (2 * Math.atan(h / (2 * focal)) * 180) / Math.PI
       camera.updateProjectionMatrix()
@@ -261,24 +266,28 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       id: number
       x: number
       y: number
-      time: number
-      speed: number
       moved: boolean
     } | null = null
     let suppress = false
-    function down(e: PointerEvent) {
-      if (!e.isPrimary || e.button !== 0) return
+    // Only keyboard navigation eases toward a target. Direct manipulation
+    // always cancels any unfinished turn and stops where the user stops.
+    function pan(dx: number, dy: number) {
       cancelAnimationFrame(frame)
       frame = 0
+      yaw += dx * horizontalRate
+      pitch = limitPitch(pitch + dy * verticalRate)
       target = yaw
       targetPitch = pitch
+      if (dx || dy) draw()
+    }
+    function down(e: PointerEvent) {
+      if (!e.isPrimary || e.button !== 0) return
+      pan(0, 0)
       suppress = false
       drag = {
         id: e.pointerId,
         x: e.clientX,
         y: e.clientY,
-        time: e.timeStamp,
-        speed: 0,
         moved: false,
       }
     }
@@ -289,22 +298,13 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       if (!drag.moved && Math.hypot(dx, dy) < 5) return
       drag.moved = true
       host.setPointerCapture(e.pointerId)
-      const step = dx / focal
-      drag.speed = 0.6 * drag.speed + (0.4 * step) / Math.max(8, e.timeStamp - drag.time)
       drag.x = e.clientX
       drag.y = e.clientY
-      pitch = limitPitch(pitch + dy / focal)
-      targetPitch = pitch
-      drag.time = e.timeStamp
-      yaw += step
-      target = yaw
-      draw()
+      pan(dx, dy)
     }
     function up(e: PointerEvent) {
       if (!drag || drag.id !== e.pointerId) return
       suppress = drag.moved
-      if (drag.moved && !reduced.matches && e.timeStamp - drag.time < 70)
-        turn(yaw + Math.max(-0.68, Math.min(0.68, drag.speed * 95)))
       drag = null
     }
     function click(e: MouseEvent) {
@@ -317,11 +317,13 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     function wheel(e: WheelEvent) {
       if (e.ctrlKey) return
       e.preventDefault()
-      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
-      turn(target - (delta * (e.deltaMode === 1 ? 16 : 1)) / focal)
+      if (drag) return
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? host.clientHeight : 1
+      const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX
+      pan(-dx * unit, e.shiftKey ? 0 : -e.deltaY * unit)
     }
     function key(e: KeyboardEvent) {
-      if (host.closest('[inert]') || document.querySelector('dialog[open]')) return
+      if (drag || host.closest('[inert]') || document.querySelector('dialog[open]')) return
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault()
         turn(target, targetPitch + ((e.key === 'ArrowUp' ? 1 : -1) * quarter) / 6)
@@ -334,6 +336,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       }
     }
     function focus(e: FocusEvent) {
+      if (drag) return
       const button = e.target as HTMLElement
       if (!button.matches('button:focus-visible, .wall-print a:focus-visible')) return
       const index = panels.findIndex((panel) => panel.contains(button))
