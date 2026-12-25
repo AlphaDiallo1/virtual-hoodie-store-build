@@ -49,7 +49,7 @@ export function makeGarment(item: Hoodie) {
   const inside = new T.MeshBasicMaterial({ color: 0x08080b, side: T.DoubleSide })
   const bone = new T.MeshStandardMaterial({ color: 0xf1e3cc, side: T.DoubleSide })
   const print = new T.MeshBasicMaterial({
-    color: item.logo === 'black' || item.id === 'red' ? 0x101013 : 0xf9f8f5,
+    color: item.logo === 'black' ? 0x101013 : 0xf9f8f5,
   })
   function add(geometry: T.BufferGeometry, material: T.Material) {
     const mesh = new T.Mesh(geometry, material)

@@ -26,7 +26,7 @@ const raw: Array<Omit<Hoodie, 'name' | 'price' | 'kind'>> = [
     glow: '#2347f0',
     logo: 'white',
   },
-  { id: 'red', color: 'Red', image: '/hoodies/red.webp', glow: '#e3112f', logo: 'white' },
+  { id: 'red', color: 'Red', image: '/hoodies/red.webp', glow: '#e3112f', logo: 'black' },
   { id: 'tan', color: 'Tan', image: '/hoodies/tan.webp', glow: '#cdb08a', logo: 'black' },
   { id: 'cream', color: 'Cream', image: '/hoodies/cream.webp', glow: '#efe7d6', logo: 'black' },
   { id: 'burgundy', color: 'Burgundy', image: '/hoodies/burgundy.webp', glow: '#b0183f', logo: 'black' },

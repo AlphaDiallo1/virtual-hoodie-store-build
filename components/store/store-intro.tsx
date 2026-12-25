@@ -36,11 +36,11 @@ export function StoreIntro({ ready, onExit }: { ready: boolean; onExit: () => vo
       type="button"
       className="store-intro"
       data-leaving={leaving}
-      aria-label="Excelsior Sportswear. The future is now. Skip introduction"
+      aria-label="Excelsior Sportswear. Quiet Climb. Skip introduction"
       onClick={() => setFinished(true)}
     >
       <span className="intro-name">Excelsior Sportswear</span>
-      <span ref={tagline} className="intro-line">The future is now</span>
+      <span ref={tagline} className="intro-line">Quiet Climb</span>
     </button>
   )
 }
