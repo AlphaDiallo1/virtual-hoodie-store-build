@@ -1,5 +1,8 @@
 import {
   CanvasTexture,
+  EquirectangularReflectionMapping,
+  SRGBColorSpace,
+  MixOperation,
   CatmullRomCurve3,
   TubeGeometry,
   Vector3,
@@ -27,6 +30,41 @@ export function rackLayout(side: number) {
     : [{ x: 0, scale: 1 }]
 }
 
+// A small studio environment creates moving specular bands as the camera turns.
+function chromeEnvironment() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 512
+  canvas.height = 256
+  const ctx = canvas.getContext('2d')!
+  const gradient = ctx.createLinearGradient(0, 0, 0, 256)
+  const bands = [
+    '#24152e',
+    '#714693',
+    '#140f1e',
+    '#f5edff',
+    '#5d536c',
+    '#171220',
+    '#09080d',
+    '#ac71d5',
+    '#ffffff',
+    '#231932',
+    '#16131e',
+  ]
+  bands.forEach((color, i) => gradient.addColorStop(i / (bands.length - 1), color))
+  ctx.fillStyle = gradient
+  ctx.fillRect(0, 0, 512, 256)
+  for (let x = 20; x < 512; x += 128) {
+    ctx.fillStyle = '#f8f1ff'
+    ctx.fillRect(x, 64, 12, 145)
+    ctx.fillStyle = '#1a1422'
+    ctx.fillRect(x + 15, 48, 25, 172)
+  }
+  const map = new CanvasTexture(canvas)
+  map.mapping = EquirectangularReflectionMapping
+  map.colorSpace = SRGBColorSpace
+  return map
+}
+
 export function installFixtures(scene: Scene) {
   const group = new Group()
   scene.add(group)
@@ -38,7 +76,14 @@ export function installFixtures(scene: Scene) {
     group.add(light)
   }
   const tube = new CylinderGeometry(1, 1, 1, 32)
-  const finish = new MeshPhongMaterial({ specular: 0xffffff, shininess: 58 })
+  const environment = chromeEnvironment()
+  const finish = new MeshPhongMaterial({
+    specular: 0xffffff,
+    shininess: 58,
+    envMap: environment,
+    combine: MixOperation,
+    reflectivity: 0.49,
+  })
   const metal = new InstancedMesh(tube, finish, 256)
   metal.count = 0
   group.add(metal)
@@ -147,7 +192,7 @@ export function installFixtures(scene: Scene) {
     },
     dispose() {
       scene.remove(group)
-      for (const item of [hookShape, chrome, metal, tube, finish, map, shadow, patch])
+      for (const item of [hookShape, chrome, metal, tube, finish, environment, map, shadow, patch])
         item.dispose()
     },
   }

@@ -52,9 +52,9 @@ function floorMap() {
   canvas.width = canvas.height = 1600
   const ctx = canvas.getContext('2d')!
   const wash = ctx.createRadialGradient(800, 800, 100, 800, 800, 1000)
-  wash.addColorStop(0, '#302639')
-  wash.addColorStop(0.72, '#47334e')
-  wash.addColorStop(1, '#120f19')
+  wash.addColorStop(0, '#16141d')
+  wash.addColorStop(0.72, '#302438')
+  wash.addColorStop(1, '#0b0810')
   ctx.fillStyle = wash
   ctx.fillRect(0, 0, 1600, 1600)
   // Long, soft pools of reflected tube light on polished concrete.
@@ -65,14 +65,31 @@ function floorMap() {
     for (const x of [-510, -280, 0, 280, 510]) {
       ctx.save()
       ctx.translate(x, -720)
-      ctx.scale(1, 4)
+      ctx.scale(0.84, 4)
       const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 110)
-      glow.addColorStop(0, '#e6aaff85')
+      glow.addColorStop(0, '#e6aaffaa')
       glow.addColorStop(0.45, '#bf6fff36')
       glow.addColorStop(1, '#b775ff00')
       ctx.fillStyle = glow
       ctx.fillRect(-110, -110, 220, 220)
       ctx.restore()
+    }
+    // Anchor the TV cabinets and pick up the cool spill from the glass.
+    if (side % 2 === 0) {
+      for (const x of [-544, 544]) {
+        ctx.save()
+        ctx.translate(x, -665)
+        ctx.transform(1, 0, -x / 665, 1, 0, 0)
+        const reflection = ctx.createLinearGradient(0, 0, 0, 350)
+        reflection.addColorStop(0, '#05030af0')
+        reflection.addColorStop(0.16, '#a597c055')
+        reflection.addColorStop(0.65, '#25133235')
+        reflection.addColorStop(1, '#150f1e00')
+        ctx.fillStyle = reflection
+        ctx.filter = 'blur(15px)'
+        ctx.fillRect(-96, -45, 192, 395)
+        ctx.restore()
+      }
     }
     ctx.restore()
   }
@@ -109,7 +126,7 @@ export function architecture(host: HTMLElement, camera: PerspectiveCamera) {
       draw()
     }),
   ])
-  const material = new MeshBasicMaterial({ map: wall })
+  const material = new MeshBasicMaterial({ map: wall, color: 0xd5ccd9 })
   const panel = new PlaneGeometry(1600, 800)
   for (let i = 0; i < 4; i++) {
     const face = new Mesh(panel, material)
@@ -130,7 +147,7 @@ export function architecture(host: HTMLElement, camera: PerspectiveCamera) {
   floor.position.y = -350
   room.add(floor, ceiling)
   const trim = new PlaneGeometry(1320, 4)
-  const light = new MeshBasicMaterial({ color: 0xa668c8 })
+  const light = new MeshBasicMaterial({ color: 0xbc81db })
   for (let i = 0; i < 4; i++) {
     const bar = new Mesh(trim, light)
     bar.rotation.y = (i * Math.PI) / 2

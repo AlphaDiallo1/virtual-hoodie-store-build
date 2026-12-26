@@ -120,6 +120,13 @@
   position: absolute;
   inset: 0;
 }
+.showroom::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 53%, #08041138 82%, #04020d9c);
+}
 .wall {
   height: 800px;
   transform-style: preserve-3d;
@@ -158,10 +165,10 @@
   transform: translate3d(-50%, -50%, 9px);
   width: 270px;
   height: 182px;
-  border: 6px solid #141414;
-  padding: 8px;
+  border: 5px solid #15121b;
+  padding: 4px;
   background: #faf9f7;
-  box-shadow: inset 0 2px 5px #0005, 0 3px 0 #353535, 1px 6px 5px #0004, 3px 17px 24px -6px #0005;
+  box-shadow: inset 0 2px 5px #0005, 0 3px 0 #353535, 1px 6px 5px #0004, 3px 17px 24px -6px #0008, 0 0 14px #dab2ff88;
 }
 .wall-print.portrait {
   width: 175px;
@@ -205,7 +212,7 @@
   translate: -50%;
   width: 148px;
   color: #090909;
-  filter: drop-shadow(0 4px 3px #000);
+  filter: drop-shadow(0 4px 3px #000) drop-shadow(0 0 12px #deb2ff);
 }
 .wall-name {
   position: absolute;
@@ -217,7 +224,7 @@
   font: 800 29px/1 Arial, sans-serif;
   letter-spacing: .23em;
   text-indent: .23em;
-  text-shadow: 0 3px 3px #000, 0 1px #4b3051;
+  text-shadow: 0 3px 3px #000, 0 1px #4b3051, 0 0 14px #dec2ff;
 }
 .stand {
   position: absolute;
@@ -232,6 +239,17 @@
   position: relative;
   height: 100%;
   transform-style: preserve-3d;
+}
+.fixture::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  left: 3%;
+  width: 94%;
+  height: 2px;
+  top: 11px;
+  background: #fffaff;
+  box-shadow: 0 0 6px #deb2ff, 0 2px 18px #ce8aff;
 }
 .fixture:before {
   content: '';
@@ -330,7 +348,7 @@
   margin-top: 38px;
   width: 230px;
   height: 260px;
-  filter: drop-shadow(0 3px 2px #0006) drop-shadow(3px 15px 10px #000a);
+  filter: drop-shadow(0 -2px 3px #deb2ff75) drop-shadow(0 3px 2px #0006) drop-shadow(3px 15px 10px #000a);
   transform-origin: 50% 0;
   transition: transform 0.28s;
 }
