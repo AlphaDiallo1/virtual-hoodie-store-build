@@ -200,18 +200,11 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     setFaces(panels)
 
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-    // Keep the horizon upright even when looking straight toward the ceiling.
-    const limitPitch = (angle: number) => Math.max(-quarter, Math.min(quarter, angle))
-    let pitch = 0,
-      targetPitch = 0,
-      yaw = 0,
-      target = 0,
-      frame = 0,
-      horizontalRate = 0,
-      verticalRate = 0,
-      last = 0
+    let yaw = 0
+    let target = 0
+    let frame = 0
     function draw() {
-      camera.rotation.set(pitch, yaw, 0, 'YXZ')
+      camera.rotation.y = yaw
       background?.draw()
       renderer.render(scene, camera)
     }
@@ -219,11 +212,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       const w = host.clientWidth,
         h = host.clientHeight
       if (!w || !h) return
-      // Use continuous framing across orientation changes. A full drag pans
-      // one visible field of view, even on tall screens with a short focal length.
       const focal = Math.max(Math.min(h * 0.77, w * 0.505), w * 0.41)
-      horizontalRate = (2 * Math.atan(w / (2 * focal))) / w
-      verticalRate = Math.min(quarter, 2 * Math.atan(h / (2 * focal))) / h
       camera.aspect = w / h
       camera.fov = (2 * Math.atan(h / (2 * focal)) * 180) / Math.PI
       camera.updateProjectionMatrix()
@@ -240,71 +229,64 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     })
     lifted.observe(host, { subtree: true, attributes: true, attributeFilter: ['class'] })
     resize()
-    function animate(t: number) {
-      const blend = 1 - Math.exp(-Math.max(0, t - last) / 105)
-      yaw += (target - yaw) * blend
-      pitch += (targetPitch - pitch) * blend
-      if (Math.abs(targetPitch - pitch) < 0.0004) pitch = targetPitch
-      last = t
-      if (Math.abs(target - yaw) < 0.0004) yaw = target
-      draw()
-      frame = yaw === target && pitch === targetPitch ? 0 : requestAnimationFrame(animate)
-    }
-    function turn(angle: number, tilt = targetPitch) {
-      targetPitch = limitPitch(tilt)
+    function turn(angle: number) {
+      cancelAnimationFrame(frame)
       target = angle
-      if (reduced.matches) {
-        pitch = targetPitch
-        yaw = target
+      const from = yaw
+      const start = performance.now()
+      function animate(now: number) {
+        const t = Math.min(1, Math.max(0, now - start) / 310)
+        yaw = target + (from - target) * (1 - t) ** 3
         draw()
-      } else if (!frame) {
-        last = performance.now()
-        frame = requestAnimationFrame(animate)
+        if (t < 1) frame = requestAnimationFrame(animate)
       }
+      if (reduced.matches || from === angle) {
+        yaw = angle
+        draw()
+      } else frame = requestAnimationFrame(animate)
     }
     let drag: {
       id: number
       x: number
       y: number
-      moved: boolean
+      wall: number
+      from: number
+      axis?: 'horizontal' | 'vertical'
     } | null = null
     let suppress = false
-    // Only keyboard navigation eases toward a target. Direct manipulation
-    // always cancels any unfinished turn and stops where the user stops.
-    function pan(dx: number, dy: number) {
-      cancelAnimationFrame(frame)
-      frame = 0
-      yaw += dx * horizontalRate
-      pitch = limitPitch(pitch + dy * verticalRate)
-      target = yaw
-      targetPitch = pitch
-      if (dx || dy) draw()
-    }
     function down(e: PointerEvent) {
       if (!e.isPrimary || e.button !== 0) return
-      pan(0, 0)
       suppress = false
-      drag = {
-        id: e.pointerId,
-        x: e.clientX,
-        y: e.clientY,
-        moved: false,
-      }
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, wall: target, from: yaw }
     }
     function move(e: PointerEvent) {
       if (!drag || e.pointerId !== drag.id) return
       const dx = e.clientX - drag.x
       const dy = e.clientY - drag.y
-      if (!drag.moved && Math.hypot(dx, dy) < 5) return
-      drag.moved = true
-      host.setPointerCapture(e.pointerId)
-      drag.x = e.clientX
-      drag.y = e.clientY
-      pan(dx, dy)
+      if (!drag.axis) {
+        if (Math.hypot(dx, dy) < 7) return
+        drag.axis = Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical'
+        host.setPointerCapture(e.pointerId)
+        if (drag.axis === 'horizontal') {
+          cancelAnimationFrame(frame)
+          drag.from = yaw
+        }
+      }
+      if (drag.axis === 'vertical' || reduced.matches) return
+      const distance = Math.min(host.clientWidth * 0.78, 640)
+      const progress = Math.min(1, Math.abs(dx) / distance)
+      yaw = drag.from + (drag.wall + Math.sign(dx) * quarter - drag.from) * progress
+      draw()
     }
     function up(e: PointerEvent) {
       if (!drag || drag.id !== e.pointerId) return
-      suppress = drag.moved
+      suppress = !!drag.axis
+      if (drag.axis === 'horizontal') {
+        const dx = e.clientX - drag.x
+        const commit =
+          e.type === 'pointerup' && Math.abs(dx) >= Math.min(80, host.clientWidth * 0.13)
+        turn(drag.wall + (commit ? Math.sign(dx) * quarter : 0))
+      }
       drag = null
     }
     function click(e: MouseEvent) {
@@ -314,25 +296,31 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       }
       suppress = false
     }
+    // Trackpads send a tail of wheel events after the fingers lift.
+    let wheelEnd = 0
+    let wheelDistance = 0
+    let wheelTurned = false
     function wheel(e: WheelEvent) {
-      if (e.ctrlKey) return
+      if (e.ctrlKey || drag) return
       e.preventDefault()
-      if (drag) return
-      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? host.clientHeight : 1
-      const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX
-      pan(-dx * unit, e.shiftKey ? 0 : -e.deltaY * unit)
+      if (!e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) return
+      if (e.timeStamp - wheelEnd > 180) {
+        wheelDistance = 0
+        wheelTurned = false
+      }
+      wheelEnd = e.timeStamp
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? host.clientWidth : 1
+      wheelDistance += (e.deltaX || e.deltaY) * unit
+      if (!wheelTurned && Math.abs(wheelDistance) >= 32) {
+        wheelTurned = true
+        turn(target - Math.sign(wheelDistance) * quarter)
+      }
     }
     function key(e: KeyboardEvent) {
       if (drag || host.closest('[inert]') || document.querySelector('dialog[open]')) return
-      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault()
-        turn(target, targetPitch + ((e.key === 'ArrowUp' ? 1 : -1) * quarter) / 6)
-      } else if (e.key === 'Home') {
-        e.preventDefault()
-        turn(target, 0)
-      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-        e.preventDefault()
-        turn((Math.round(target / quarter) + (e.key === 'ArrowLeft' ? 1 : -1)) * quarter)
+        if (!e.repeat) turn(target + (e.key === 'ArrowLeft' ? quarter : -quarter))
       }
     }
     function focus(e: FocusEvent) {
@@ -341,9 +329,8 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       if (!button.matches('button:focus-visible, .wall-print a:focus-visible')) return
       const index = panels.findIndex((panel) => panel.contains(button))
       if (index < 0) return
-      const offset = Number(button.closest<HTMLElement>('[data-offset]')?.dataset.offset || 0)
-      const angle = -index * quarter - Math.atan(offset / 650)
-      turn(angle + Math.round((yaw - angle) / (4 * quarter)) * 4 * quarter, 0)
+      const angle = -index * quarter
+      turn(angle + Math.round((yaw - angle) / (4 * quarter)) * 4 * quarter)
     }
     const ctrl = new AbortController()
     const { signal } = ctrl

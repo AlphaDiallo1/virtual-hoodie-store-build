@@ -19,7 +19,11 @@ function load(name: string) {
 // One bank of six signals drives both ends of the room.
 export function televisions(room: Scene, draw: () => void) {
   const casing = load('tv')
-  const footage = load('transmissions')
+  const alien = load('alien')
+  const sports = new Image()
+  sports.src = '/gallery/running.webp'
+  const playlist = ['alien', 'ridge', 'WORK HARD', 'stairs', 'EXCELSIOR', 'sprint', 'QUIET CLIMB']
+  const offsets = [0, 2, 4, 1, 6, 3]
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const body = new BoxGeometry(190, 164, 64)
   const shell = new MeshBasicMaterial({ color: 0x18121e })
@@ -80,33 +84,29 @@ export function televisions(room: Scene, draw: () => void) {
       ctx.roundRect(44, 43, 294, 205, 24)
       ctx.clip()
       ctx.drawImage(noise, 44, 43, 294, 205)
-      const cycle = 6.8 + i * 0.41
-      const t = time + [1, 4, 1.7, 5, 1.3, 2][i]
-      const phase = t % cycle
-      // Crossfade through static without a white flash.
-      const strength = Math.min(1, phase / 0.6, (3.6 - phase) / 0.6)
+      // Every cut passes through a short burst of analog snow.
+      const t = time + i * 0.67 + 0.8
+      const phase = t % 5
+      const strength = Math.min(1, phase / 0.5, (3.9 - phase) / 0.5)
       if (strength > 0) {
-        ctx.globalAlpha = strength * 0.87
-        const channel = ([0, 3, 2, 0, 1, 3][i] + Math.floor(t / cycle)) % 6
-        if (channel < 4) {
-          ctx.drawImage(
-            footage,
-            (channel % 2) * 400,
-            Math.floor(channel / 2) * 300,
-            400,
-            300,
-            44,
-            43,
-            294,
-            205,
-          )
+        ctx.globalAlpha = strength * 0.91
+        const channel = playlist[(offsets[i] + Math.floor(t / 5)) % playlist.length]
+        if (channel === 'alien') {
+          ctx.drawImage(alien, 44, 43, 294, 205)
+        } else if (channel === 'ridge' || channel === 'stairs' || channel === 'sprint') {
+          // Reuse the four-panel running photo sheet from the gallery.
+          const w = sports.naturalWidth / 2
+          const h = sports.naturalHeight / 2
+          const x = channel === 'stairs' ? w : 0
+          const y = channel === 'sprint' ? 0 : h
+          ctx.drawImage(sports, x + 4, y + 4, w - 8, h - 8, 44, 43, 294, 205)
         } else {
           ctx.fillStyle = '#08080c'
           ctx.fillRect(44, 43, 294, 205)
           ctx.fillStyle = 'white'
           ctx.textAlign = 'center'
           ctx.font = 'bold 32px monospace'
-          ctx.fillText(channel === 4 ? 'QUIET CLIMB' : 'EXCELSIOR', 191, 154)
+          ctx.fillText(channel, 191, 154)
         }
       }
       ctx.globalAlpha = 1
@@ -132,7 +132,7 @@ export function televisions(room: Scene, draw: () => void) {
         if (!document.querySelector('.store-intro')) update()
       }, 125)
   }
-  const ready = Promise.all([casing.decode(), footage.decode()])
+  const ready = Promise.all([casing.decode(), alien.decode(), sports.decode()])
     .then(() => {
       if (disposed) return
       play()
