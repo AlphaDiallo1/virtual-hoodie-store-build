@@ -2,7 +2,6 @@ import {
   BoxGeometry,
   CanvasTexture,
   Group,
-  LinearFilter,
   Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
@@ -46,8 +45,7 @@ export function televisions(room: Scene, draw: () => void) {
     const ctx = canvas.getContext('2d')!
     const map = new CanvasTexture(canvas)
     map.colorSpace = SRGBColorSpace
-    map.generateMipmaps = false
-    map.minFilter = LinearFilter
+    // Keep default trilinear mipmaps so distant scan lines blend smoothly.
     const material = new MeshBasicMaterial({ map, alphaTest: 0.45 })
     for (const bank of banks) {
       const cabinet = new Mesh(body, shell)
@@ -71,7 +69,7 @@ export function televisions(room: Scene, draw: () => void) {
     const time = reduced.matches || intro ? 0 : (performance.now() - start) / 1000
     const data = pixels.data
     for (let k = 0; k < data.length; k += 4) {
-      const v = Math.random() * 206 + 14
+      const v = Math.random() * 134 + 30
       data[k] = data[k + 1] = data[k + 2] = v
       data[k + 3] = 255
     }
@@ -87,9 +85,9 @@ export function televisions(room: Scene, draw: () => void) {
       // Every cut passes through a short burst of analog snow.
       const t = time + i * 0.67 + 0.8
       const phase = t % 5
-      const strength = Math.min(1, phase / 0.5, (3.9 - phase) / 0.5)
+      const strength = Math.min(1, phase / 0.32, (4.7 - phase) / 0.32)
       if (strength > 0) {
-        ctx.globalAlpha = strength * 0.91
+        ctx.globalAlpha = strength * 0.98
         const channel = playlist[(offsets[i] + Math.floor(t / 5)) % playlist.length]
         if (channel === 'alien') {
           ctx.drawImage(alien, 44, 43, 294, 205)

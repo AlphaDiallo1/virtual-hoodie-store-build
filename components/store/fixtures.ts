@@ -24,10 +24,10 @@ import {
 export function rackLayout(side: number) {
   return side % 2
     ? [
-        { x: -307, scale: 0.7 },
-        { x: 307, scale: 0.7 },
+        { x: -307, scale: 0.7, rise: 42 },
+        { x: 307, scale: 0.7, rise: 42 },
       ]
-    : [{ x: 0, scale: 1 }]
+    : [{ x: 0, scale: 1, rise: 0 }]
 }
 
 // A small studio environment creates moving specular bands as the camera turns.
@@ -139,27 +139,27 @@ export function installFixtures(scene: Scene) {
     const wall = new Group()
     wall.rotation.y = (-side * Math.PI) / 2
     group.add(wall)
-    for (const { x, scale } of rackLayout(side)) {
+    for (const { x, scale, rise } of rackLayout(side)) {
       frame.rotation.y = wall.rotation.y
       frame.position.set(x, -350, -650).applyEuler(frame.rotation)
       frame.scale.setScalar(scale)
-      cylinder(0, 454, 0, 8, 785, steel, 'x')
+      cylinder(0, 454 + rise, 0, 8, 785, steel, 'x')
       // Match the 730-unit garment row in the CSS3D layer.
       for (const slot of [-1, 0, 1]) {
         const hook = new Mesh(hookShape, chrome)
-        hook.position.set(x + (scale * slot * 730) / 3, -350 + 454 * scale, -650)
+        hook.position.set(x + (scale * slot * 730) / 3, -350 + (454 + rise) * scale, -650)
         hook.scale.setScalar(scale)
         hooks.push(hook)
         wall.add(hook)
       }
       for (const sign of [-1, 1]) {
         const u = sign * 391
-        cylinder(u, 236, 0, 9, 446, steel)
-        cylinder(u, 453, 0, 13, 27, graphite)
-        cylinder(u, 468, 0, 11, 4, steel)
-        cylinder(u, 453, 13, 3, 3, rubber, 'z')
-        cylinder(u, 453, 15, 1.5, 2, graphite, 'z')
-        for (const y of [38, 130, 434]) {
+        cylinder(u, 236 + rise / 2, 0, 9, 446 + rise, steel)
+        cylinder(u, 453 + rise, 0, 13, 27, graphite)
+        cylinder(u, 468 + rise, 0, 11, 4, steel)
+        cylinder(u, 453 + rise, 13, 3, 3, rubber, 'z')
+        cylinder(u, 453 + rise, 15, 1.5, 2, graphite, 'z')
+        for (const y of [38, 130, 434 + rise]) {
           cylinder(u, y, 0, 10, 9, graphite)
           cylinder(u, y + 5, 0, 10, 2, rubber)
         }

@@ -160,7 +160,13 @@ export function architecture(host: HTMLElement, camera: PerspectiveCamera) {
   host.prepend(canvas)
   return {
     lift: fixtures.lift,
-    resize: (w: number, h: number) => renderer.setSize(w, h),
+    resize(w: number, h: number) {
+      // Match dense displays without allocating a full 3x framebuffer on large phones.
+      const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3000000 / (w * h)))
+      renderer.setDrawingBufferSize(w, h, Math.max(1, ratio))
+      canvas.style.width = w + 'px'
+      canvas.style.height = h + 'px'
+    },
     draw,
     ready,
     dispose() {
