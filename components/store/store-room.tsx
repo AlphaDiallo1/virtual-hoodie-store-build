@@ -56,26 +56,17 @@ function Gallery({ wall }: { wall: number }) {
   })
 }
 
-function Mark({ wall }: { wall: number }) {
+function Mark() {
   return (
     <svg
       className="monogram"
       viewBox="0 0 82 46"
       fill="none"
-      stroke={`url(#chrome-${wall})`}
+      stroke="#181818"
       strokeWidth="7"
       aria-label="Excelsior Sportswear"
       role="img"
     >
-      <defs>
-        <linearGradient id={`chrome-${wall}`} x2="0" y2="1">
-          <stop stopColor="#eee2ff" />
-          <stop offset=".35" stopColor="#8e6993" />
-          <stop offset=".49" stopColor="white" />
-          <stop offset=".55" stopColor="#462d50" />
-          <stop offset="1" stopColor="#f9eaff" />
-        </linearGradient>
-      </defs>
       <path d="M41 4H14C0 4 0 23 14 23H35H14C0 23 0 42 14 42H41M81 4H55C41 4 41 23 55 23H68C82 23 82 42 68 42H42" />
     </svg>
   )
@@ -86,14 +77,14 @@ function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
   const active = useRef(Math.floor(items.length / 2))
   const motion = useRef(0)
   const opening = useRef(false)
-  useLayoutEffect(
-    () => () => {
-      cancelAnimationFrame(motion.current)
-    },
-    [],
-  )
+  const preview = useRef<number | null>(null)
+  const touch = useRef(false)
+  useLayoutEffect(() => () => cancelAnimationFrame(motion.current), [])
   function face(index: number) {
-    if (active.current === index || opening.current) return
+    if (opening.current) return
+    preview.current = index
+    rail.current!.classList.add('previewing')
+    if (active.current === index) return
     const row = rail.current!
     const buttons = Array.from(row.querySelectorAll('button'))
     const from = buttons.map((button) => ({
@@ -106,7 +97,7 @@ function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
     cancelAnimationFrame(motion.current)
     function step(now: number) {
-      const t = reduced ? 1 : Math.min(1, Math.max(0, now - start) / 390)
+      const t = reduced ? 1 : Math.min(1, Math.max(0, now - start) / 285)
       const ease = t * t * (3 - 2 * t)
       buttons.forEach((button, i) => {
         const to = hangerPose(i, index, items.length)
@@ -130,7 +121,11 @@ function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
     }
     motion.current = requestAnimationFrame(step)
   }
-  function choose(index: number) {
+  function choose(index: number, keyboard: boolean) {
+    if (touch.current && !keyboard && preview.current !== index) {
+      face(index)
+      return
+    }
     if (opening.current) return
     face(index)
     if (motion.current) opening.current = true
@@ -154,6 +149,12 @@ function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
           const { x, angle } = hangerPose(index, initial, items.length)
           return (
             <button
+              ref={(button) => {
+                if (!button) return
+                const skim = () => face(index)
+                button.addEventListener('preview', skim)
+                return () => button.removeEventListener('preview', skim)
+              }}
               id={`rack-${item.id}`}
               key={item.id}
               aria-label={item.name}
@@ -161,13 +162,19 @@ function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
               data-angle={angle}
               data-front={index === initial ? '' : undefined}
               style={{ transform: 'translateX(' + x + 'px)', '--turn': angle + 'rad' } as React.CSSProperties}
+              onPointerDown={(e) => {
+                touch.current = e.pointerType !== 'mouse'
+              }}
+              onPointerEnter={(e) => {
+                if (e.pointerType === 'mouse' && !e.buttons) face(index)
+              }}
               onPointerMove={(e) => {
                 if (e.pointerType === 'mouse' && !e.buttons) face(index)
               }}
               onFocus={(e) => {
-                if (e.currentTarget.matches(':focus-visible')) face(index)
+                if (!touch.current && e.currentTarget.matches(':focus-visible')) face(index)
               }}
-              onClick={() => choose(index)}
+              onClick={(e) => choose(index, e.detail === 0)}
             >
               <i
                 className={'cast ' + item.kind}
@@ -338,7 +345,8 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       startDepth: number
       wall: number
       from: number
-      axis?: 'horizontal' | 'vertical'
+      rail: HTMLElement | null
+      axis?: 'horizontal' | 'vertical' | 'skim'
     } | null = null
     let suppress = false
     function down(e: PointerEvent) {
@@ -351,6 +359,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
         wall: target,
         from: yaw,
         startDepth: desiredDepth,
+        rail: (e.target as Element).closest<HTMLElement>('.clothes'),
       }
     }
     function move(e: PointerEvent) {
@@ -359,12 +368,21 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       const dy = e.clientY - drag.y
       if (!drag.axis) {
         if (Math.hypot(dx, dy) < 7) return
-        drag.axis = Math.abs(dx) > Math.abs(dy) ? 'horizontal' : 'vertical'
+        drag.axis = Math.abs(dx) > Math.abs(dy) ? (drag.rail ? 'skim' : 'horizontal') : 'vertical'
         host.setPointerCapture(e.pointerId)
         if (drag.axis === 'horizontal') {
           cancelAnimationFrame(frame)
           drag.from = yaw
         }
+      }
+      if (drag.axis === 'skim' && drag.rail) {
+        const buttons = Array.from(drag.rail.querySelectorAll('button'))
+        // Use fixed slots so a sliding hanger cannot move the next hit target.
+        const bounds = drag.rail.getBoundingClientRect()
+        const slot = Math.floor(((e.clientX - bounds.left) / bounds.width) * buttons.length)
+        const button = buttons[Math.max(0, Math.min(buttons.length - 1, slot))]
+        button?.dispatchEvent(new Event('preview'))
+        return
       }
       if (drag.axis === 'vertical') {
         lower(drag.startDepth - dy / Math.min(300, host.clientHeight * 0.36))
@@ -472,7 +490,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
         createPortal(
           <>
             <Gallery wall={i} />
-            <Mark wall={i} />
+            <Mark />
             <div className="wall-name" aria-hidden="true">
               EXCELSIOR
             </div>

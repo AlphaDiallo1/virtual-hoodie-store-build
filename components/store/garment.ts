@@ -32,7 +32,9 @@ function fabricMap() {
   return texture
 }
 
-export function makeGarment(item: Hoodie) {
+export function makeGarment(item: Hoodie, redraw?: () => void) {
+  let front: T.Texture | undefined
+  let disposed = false
   const model = new T.Group()
   const yarn = fabricMap()
   const tone = dyes[item.id.replace('pants-', '')]
@@ -313,6 +315,39 @@ export function makeGarment(item: Hoodie) {
     for (const s of [1, -1])
       piping((t) => hood(s > 0 ? 0.02 + 0.25 * t : 0.98 - 0.25 * t, 0.99 - 0.15 * t), 5, cloth)
   } else {
+    // Project the rack photograph onto the front of the cut. Blend into dyed
+    // fabric around the side seams, keeping the logo and pockets off the back.
+    const image = document.querySelector<HTMLImageElement>('#rack-' + item.id + ' .garment img')
+    if (image?.naturalWidth) {
+      front = new T.Texture(image)
+      front.needsUpdate = true
+    } else {
+      front = new T.TextureLoader().load(item.image, () => {
+        if (!disposed) redraw?.()
+      })
+    }
+    front.colorSpace = T.SRGBColorSpace
+    front.anisotropy = 4
+    const fleece = cloth.clone()
+    fleece.onBeforeCompile = (shader) => {
+      shader.uniforms.frontFabric = { value: front }
+      shader.vertexShader =
+        'varying vec3 cut;\n' +
+        shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\ncut = position;')
+      shader.fragmentShader =
+        'uniform sampler2D frontFabric; varying vec3 cut;\n' +
+        shader.fragmentShader.replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+        float down = (492.0 - cut.y) / 977.0;
+        // Keep the fly above the gap between the legs in the texture.
+        float inset = smoothstep(0.30, 0.354, down) * (1.0 - smoothstep(0.36, 0.50, down));
+        vec2 point = vec2(0.5 + cut.x / 465.0, 0.993 - down * 0.984 + 0.014 * inset);
+        vec4 sampleColor = texture2D(frontFabric, point);
+        float facing = smoothstep(0.0, 35.0, cut.z);
+        diffuseColor.rgb = mix(diffuseColor.rgb, sampleColor.rgb, facing * sampleColor.a);`,
+        )
+    }
     // Three gathered elastic channels, dipping slightly at the center front.
     const waistband = surface(
       (u, v) => {
@@ -367,25 +402,14 @@ export function makeGarment(item: Hoodie) {
           const z = r.y * ((1 - split) * cos(a) + split * sin(2 * a)) + folds * sin(2 * a)
           return new T.Vector3(s * x, o.y, z)
         },
-        cloth,
+        fleece,
         88,
         134,
         false,
         true,
       )
-      if (s > 0) {
-        embroidery((u, v) => leg(0.259 + u * 0.086, 0.356 + v * 0.028).add(new T.Vector3(1, 0, 2)))
-      }
       for (const v of [0.974, 0.982, 0.999]) piping((t) => leg(t, v), 1.25)
       piping((t) => leg(0.48, 0.09 + 0.91 * t), 1.35)
-      // Slanted welt pockets follow the curved hip on each side.
-      const welt = (u: number, v: number) =>
-        leg(0.281 + 0.043 * v + 0.046 * u, 0.14 + 0.17 * v).add(new T.Vector3(s * 1.8, 0, 1.6))
-      surface(welt, edge, 10, 32, false)
-      for (const end of [0, 1]) {
-        piping((t) => welt(end, t), 1.5)
-        piping((t) => welt(t, end), 1.5)
-      }
     }
   }
   return {
@@ -402,6 +426,8 @@ export function makeGarment(item: Hoodie) {
         if (mat instanceof T.MeshBasicMaterial) mat.map?.dispose()
         mat.dispose()
       }
+      disposed = true
+      front?.dispose()
       yarn.dispose()
     },
   }

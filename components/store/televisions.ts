@@ -25,7 +25,7 @@ export function televisions(room: Scene, draw: () => void) {
   const offsets = [0, 2, 4, 1, 6, 3]
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const body = new BoxGeometry(190, 164, 64)
-  const shell = new MeshBasicMaterial({ color: 0x18121e })
+  const shell = new MeshBasicMaterial({ color: 0x191919 })
   const face = new PlaneGeometry(202, 174)
   const banks = [-1, 1].map((sign) => {
     const bank = new Group()
@@ -76,7 +76,9 @@ export function televisions(room: Scene, draw: () => void) {
     snow.putImageData(pixels, 0, 0)
     screens.forEach(({ ctx, map }, i) => {
       ctx.clearRect(0, 0, 384, 330)
+      ctx.filter = 'grayscale(1)'
       ctx.drawImage(casing, -36, 0, 456, 330)
+      ctx.filter = 'none'
       ctx.save()
       ctx.beginPath()
       ctx.roundRect(44, 43, 294, 205, 24)

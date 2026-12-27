@@ -72,7 +72,7 @@
 
 .es-dialog::backdrop {
   background: rgb(0 0 0 / 0.72);
-  backdrop-filter: blur(3px);
+  backdrop-filter: blur(7px);
 }
 .es-dialog[open].es-drawer {
   animation: es-slide-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -105,7 +105,7 @@
   overflow: clip;
   touch-action: none;
   user-select: none;
-  background: #15111b;
+  background: #ededeb;
 }
 .wall,
 .marble,
@@ -125,14 +125,14 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at center, transparent 53%, #08041138 82%, #04020d9c);
+  background: radial-gradient(ellipse at center, transparent 53%, #00000005 82%, #00000018);
 }
 .wall {
   height: 800px;
   transform-style: preserve-3d;
 }
 .fallback .wall {
-  background: url(/signal/wall.webp) center / cover;
+  background: linear-gradient(#dededb,#fff,#e2e2df);
   border-block: 3px solid #ccc;
 }
 .marble,
@@ -140,10 +140,10 @@
   height: 1600px;
 }
 .marble {
-  background: radial-gradient(#664473, #201727);
+  background: radial-gradient(#fafafa, #b8b8b5);
 }
 .soffit {
-  background: #15111b;
+  background: #ededeb;
   box-shadow: inset 0 0 70px #0002;
 }
 .soffit:before,
@@ -165,10 +165,10 @@
   transform: translate3d(-50%, -50%, 9px);
   width: 270px;
   height: 182px;
-  border: 5px solid #15121b;
+  border: 5px solid #191919;
   padding: 4px;
   background: #faf9f7;
-  box-shadow: inset 0 2px 5px #0005, 0 3px 0 #353535, 1px 6px 5px #0004, 3px 17px 24px -6px #0008, 0 0 14px #dab2ff88;
+  box-shadow: inset 0 2px 5px #0005, 0 3px 0 #353535, 1px 6px 5px #0004, 3px 17px 24px -6px #0008, 0 0 14px #ffffff88;
 }
 .wall-print.portrait {
   width: 175px;
@@ -212,19 +212,19 @@
   translate: -50%;
   width: 148px;
   color: #090909;
-  filter: drop-shadow(0 4px 3px #000) drop-shadow(0 0 12px #deb2ff);
+  filter: drop-shadow(0 4px 3px #0003);
 }
 .wall-name {
   position: absolute;
   top: 199px;
   width: 100%;
   transform: translateZ(3px);
-  color: #f5e8ff;
+  color: #181818;
   text-align: center;
   font: 800 29px/1 Arial, sans-serif;
   letter-spacing: .23em;
   text-indent: .23em;
-  text-shadow: 0 3px 3px #000, 0 1px #4b3051, 0 0 14px #dec2ff;
+  text-shadow: 0 3px 3px #0002;
 }
 .stand {
   position: absolute;
@@ -248,8 +248,8 @@
   width: 94%;
   height: 2px;
   top: 11px;
-  background: #fffaff;
-  box-shadow: 0 0 6px #deb2ff, 0 2px 18px #ce8aff;
+  background: #ffffff;
+  box-shadow: 0 0 6px #ffffff, 0 2px 18px #ffffff;
 }
 .fixture:before {
   content: '';
@@ -358,7 +358,7 @@
   margin-top: 38px;
   width: 230px;
   height: 260px;
-  filter: drop-shadow(0 -2px 3px #deb2ff75) drop-shadow(0 3px 2px #0006) drop-shadow(3px 15px 10px #000a);
+  filter: drop-shadow(0 -2px 3px #ffffff75) drop-shadow(0 3px 2px #0006) drop-shadow(3px 15px 10px #0005);
   transform-origin: 50% 0;
 
 }
@@ -413,7 +413,7 @@
   top: 320px;
   font-size: 16px;
   letter-spacing: 0.12em;
-  color: #fff;
+  color: #171717;
   opacity: 0;
   transition: opacity 0.25s;
 }
@@ -424,7 +424,7 @@
   opacity: 1;
 }
 :is(.mouse-active .clothes button:hover, .clothes button:focus-visible) .garment {
-  filter: drop-shadow(0 -2px 4px #deb2ff88) drop-shadow(5px 20px 12px #050111cc);
+  filter: drop-shadow(0 -2px 4px #ffffff88) drop-shadow(5px 20px 12px #00000066);
 }
 @media (prefers-reduced-motion: reduce) {
   .garment,
@@ -452,7 +452,7 @@
   scrollbar-width: none;
 }
 .fitting::backdrop {
-  background: linear-gradient(#0002, #07070765 55%, #050506ba 78%, #05050698);
+  background: linear-gradient(#0002, #07070765 55%, #050506dc 78%, #05050698);
   backdrop-filter: blur(4px);
 }
 .lifted > * {
@@ -690,7 +690,7 @@
     width: min(40vw, 430px);
   }
   .fitting::backdrop {
-    background: linear-gradient(100deg, #07041055, #09051170 45%, #090412c9 75%);
+    background: linear-gradient(100deg, #ffffff30, #00000030 45%, #000000b5 75%);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -726,4 +726,22 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .cast { transition: none; }
+}
+.clothes.previewing [data-front] span { opacity: 1; }
+.clothes.previewing button:not([data-front]) span { opacity: 0; }
+.clothes.previewing [data-front] .garment {
+  transform: rotateY(var(--turn)) scale(1.045);
+}
+.clothes span {
+  white-space: nowrap;
+  font-weight: 500;
+  text-shadow: 0 0 5px white, 0 0 12px white;
+}
+@media (max-width: 740px) {
+  .clothes span {
+    font-size: 36px;
+    letter-spacing: .04em;
+    top: 347px;
+  }
+  .pants + span { top: 478px; }
 }

@@ -55,7 +55,7 @@ export function GarmentViewer({ item }: { item: Hoodie }) {
     update.current = (product) => {
       pivot.clear()
       current?.dispose()
-      current = makeGarment(product)
+      current = makeGarment(product, draw)
       pivot.add(current.model)
       resize()
     }

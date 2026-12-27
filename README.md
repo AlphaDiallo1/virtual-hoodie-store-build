@@ -1,6 +1,6 @@
 # Excelsior Sportswear
 
-A 360° storefront built with Next.js, React, TypeScript and Three.js. Drag or swipe to explore the racks. Select a garment to rotate it in place, compare colors, choose a size and add it to your bag.
+A 360° storefront built with Next.js, React, TypeScript and Three.js. Hover or slide across the clothes to preview them. Tap once to preview a piece on touchscreens and tap the preview to open it. Swipe outside the rack to turn the room. Select a garment to rotate it in place, compare colors, choose a size and add it to your bag.
 
 ![A red ES hoodie in the 3D showroom with color, size and quantity controls](docs/showroom.png)
 

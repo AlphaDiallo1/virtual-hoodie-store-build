@@ -49,25 +49,25 @@ function chromeEnvironment() {
   const ctx = canvas.getContext('2d')!
   const gradient = ctx.createLinearGradient(0, 0, 0, 256)
   const bands = [
-    '#24152e',
-    '#714693',
-    '#140f1e',
-    '#f5edff',
-    '#5d536c',
-    '#171220',
-    '#09080d',
-    '#ac71d5',
+    '#222222',
+    '#6e6e6e',
+    '#161616',
+    '#f6f6f6',
+    '#5f5f5f',
+    '#181818',
+    '#0a0a0a',
+    '#a6a6a6',
     '#ffffff',
-    '#231932',
-    '#16131e',
+    '#252525',
+    '#181818',
   ]
   bands.forEach((color, i) => gradient.addColorStop(i / (bands.length - 1), color))
   ctx.fillStyle = gradient
   ctx.fillRect(0, 0, 512, 256)
   for (let x = 20; x < 512; x += 128) {
-    ctx.fillStyle = '#f8f1ff'
+    ctx.fillStyle = '#f8f8f8'
     ctx.fillRect(x, 64, 12, 145)
-    ctx.fillStyle = '#1a1422'
+    ctx.fillStyle = '#1b1b1b'
     ctx.fillRect(x + 15, 48, 25, 172)
   }
   const map = new CanvasTexture(canvas)
@@ -79,10 +79,10 @@ function chromeEnvironment() {
 export function installFixtures(scene: Scene) {
   const group = new Group()
   scene.add(group)
-  group.add(new HemisphereLight(0xf7d7ff, 0x77558a, 1.1))
+  group.add(new HemisphereLight(0xefefef, 0x727272, 1.1))
   for (let i = 0; i < 4; i++) {
     const phi = (i * Math.PI) / 2 + 0.35
-    const light = new DirectionalLight(i % 2 ? 0xe0a7ff : 0xffedff, 1.3)
+    const light = new DirectionalLight(i % 2 ? 0xd7d7d7 : 0xf9f9f9, 1.3)
     light.position.set(Math.cos(phi), 0.8, Math.sin(phi))
     group.add(light)
   }
@@ -101,9 +101,9 @@ export function installFixtures(scene: Scene) {
   const piece = new Object3D(),
     frame = new Object3D()
   frame.add(piece)
-  const steel = 0xa590ae,
-    graphite = 0x292a2c,
-    rubber = 0x1b1917
+  const steel = 0xa1a1a1,
+    graphite = 0x2a2a2a,
+    rubber = 0x191919
   function cylinder(
     x: number,
     y: number,
@@ -133,7 +133,7 @@ export function installFixtures(scene: Scene) {
     new Vector3(0, -35, 0),
   ])
   const hookShape = new TubeGeometry(curve, 40, 2, 12, false)
-  const chrome = new MeshPhongMaterial({ color: 0xa2a4a6, specular: 0xffffff, shininess: 40 })
+  const chrome = new MeshPhongMaterial({ color: 0xa4a4a4, specular: 0xffffff, shininess: 40 })
   const hooks: Mesh[] = []
   const shade = document.createElement('canvas')
   shade.width = shade.height = 128

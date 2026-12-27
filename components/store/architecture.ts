@@ -2,7 +2,6 @@ import { televisions } from './televisions'
 import { installFixtures } from './fixtures'
 import {
   CanvasTexture,
-  Texture,
   Mesh,
   MeshBasicMaterial,
   PerspectiveCamera,
@@ -12,17 +11,57 @@ import {
   WebGLRenderer,
 } from 'three'
 
+function wallMap() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1600
+  canvas.height = 800
+  const ctx = canvas.getContext('2d')!
+  const base = ctx.createLinearGradient(0, 0, 0, 800)
+  base.addColorStop(0, '#aaa9a6')
+  base.addColorStop(0.09, '#d6d5d1')
+  base.addColorStop(0.68, '#e7e6e2')
+  base.addColorStop(0.97, '#cfceca')
+  base.addColorStop(1, '#aaa9a6')
+  ctx.fillStyle = base
+  ctx.fillRect(0, 0, 1600, 800)
+  for (const x of [280, 800, 1320]) {
+    ctx.save()
+    ctx.translate(x, 124)
+    ctx.scale(1, 1.9)
+    const spot = ctx.createRadialGradient(0, 0, 0, 0, 0, 315)
+    spot.addColorStop(0, '#fffffff5')
+    spot.addColorStop(0.6, '#ffffff75')
+    spot.addColorStop(1, '#ffffff00')
+    ctx.fillStyle = spot
+    ctx.fillRect(-315, -90, 630, 460)
+    ctx.restore()
+  }
+  for (let x = 160; x < 1600; x += 320) {
+    ctx.fillStyle = '#00000016'
+    ctx.fillRect(x, 0, 1, 784)
+    ctx.fillStyle = '#ffffff70'
+    ctx.fillRect(x + 1, 0, 2, 784)
+  }
+  ctx.fillStyle = '#bcbcb9'
+  ctx.fillRect(0, 780, 1600, 4)
+  ctx.fillStyle = '#f4f4f1'
+  ctx.fillRect(0, 784, 1600, 10)
+  const map = new CanvasTexture(canvas)
+  map.colorSpace = SRGBColorSpace
+  return map
+}
+
 function ceilingMap() {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 1600
   const ctx = canvas.getContext('2d')!
-  ctx.fillStyle = '#19141f'
+  ctx.fillStyle = '#e2e2de'
   ctx.fillRect(0, 0, 1600, 1600)
   for (let i = 0; i < 1600; i += 100) {
-    ctx.fillStyle = '#0c0a0f'
+    ctx.fillStyle = '#c9c9c6'
     ctx.fillRect(i, 0, 7, 1600)
     ctx.fillRect(0, i, 1600, 7)
-    ctx.fillStyle = '#42304a'
+    ctx.fillStyle = '#a8a8a6'
     ctx.fillRect(i, 0, 2, 1600)
     ctx.fillRect(0, i, 1600, 2)
   }
@@ -30,12 +69,12 @@ function ceilingMap() {
   for (let side = 0; side < 4; side++) {
     ctx.rotate(Math.PI / 2)
     for (const x of [-440, 40]) {
-      ctx.fillStyle = '#08060b'
+      ctx.fillStyle = '#9d9e9c'
       ctx.fillRect(x, -527, 400, 54)
-      ctx.shadowColor = '#bb4eff'
+      ctx.shadowColor = '#ffffff'
       for (const width of [92, 26, 8]) {
         ctx.shadowBlur = width
-        ctx.fillStyle = '#f3dfff'
+        ctx.fillStyle = '#ffffff'
         ctx.fillRect(x + 12, -510, 376, 6)
         ctx.fillRect(x + 12, -496, 376, 6)
       }
@@ -52,9 +91,9 @@ function floorMap() {
   canvas.width = canvas.height = 1600
   const ctx = canvas.getContext('2d')!
   const wash = ctx.createRadialGradient(800, 800, 100, 800, 800, 1000)
-  wash.addColorStop(0, '#16141d')
-  wash.addColorStop(0.72, '#302438')
-  wash.addColorStop(1, '#0b0810')
+  wash.addColorStop(0, '#f3f3f0')
+  wash.addColorStop(0.72, '#d3d2cf')
+  wash.addColorStop(1, '#92928f')
   ctx.fillStyle = wash
   ctx.fillRect(0, 0, 1600, 1600)
   // Long, soft pools of reflected tube light on polished concrete.
@@ -67,9 +106,9 @@ function floorMap() {
       ctx.translate(x, -720)
       ctx.scale(0.84, 4)
       const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 110)
-      glow.addColorStop(0, '#e6aaffaa')
-      glow.addColorStop(0.45, '#bf6fff36')
-      glow.addColorStop(1, '#b775ff00')
+      glow.addColorStop(0, '#ffffffdb')
+      glow.addColorStop(0.45, '#ffffff66')
+      glow.addColorStop(1, '#ffffff00')
       ctx.fillStyle = glow
       ctx.fillRect(-110, -110, 220, 220)
       ctx.restore()
@@ -81,10 +120,10 @@ function floorMap() {
         ctx.translate(x, -665)
         ctx.transform(1, 0, -x / 665, 1, 0, 0)
         const reflection = ctx.createLinearGradient(0, 0, 0, 350)
-        reflection.addColorStop(0, '#05030af0')
-        reflection.addColorStop(0.16, '#a597c055')
-        reflection.addColorStop(0.65, '#25133235')
-        reflection.addColorStop(1, '#150f1e00')
+        reflection.addColorStop(0, '#19191adc')
+        reflection.addColorStop(0.16, '#46464866')
+        reflection.addColorStop(0.65, '#36363830')
+        reflection.addColorStop(1, '#25252500')
         ctx.fillStyle = reflection
         ctx.filter = 'blur(15px)'
         ctx.fillRect(-96, -45, 192, 395)
@@ -94,10 +133,10 @@ function floorMap() {
     ctx.restore()
   }
   for (let i = 0; i < 32000; i++) {
-    ctx.fillStyle = i % 2 ? '#ffffff09' : '#00000014'
+    ctx.fillStyle = i % 2 ? '#ffffff09' : '#00000008'
     ctx.fillRect(Math.random() * 1600, Math.random() * 1600, Math.random() * 29, 1)
   }
-  ctx.strokeStyle = '#00000035'
+  ctx.strokeStyle = '#00000019'
   for (let x = 0; x < 1600; x += 320) {
     for (let y = 0; y < 1600; y += 320) ctx.strokeRect(x, y, 320, 320)
   }
@@ -112,21 +151,11 @@ export function architecture(host: HTMLElement, camera: PerspectiveCamera) {
   if (!context) return null
   const renderer = new WebGLRenderer({ canvas, context })
   const room = new Scene()
-  const backdrop = new Image()
-  backdrop.src = '/signal/wall.webp'
-  const wall = new Texture(backdrop)
-  wall.colorSpace = SRGBColorSpace
+  const wall = wallMap()
   const draw = () => renderer.render(room, camera)
   const tv = televisions(room, draw)
-  const ready = Promise.allSettled([
-    tv.ready,
-    backdrop.decode().then(() => {
-      if (!canvas.isConnected) return
-      wall.needsUpdate = true
-      draw()
-    }),
-  ])
-  const material = new MeshBasicMaterial({ map: wall, color: 0xd5ccd9 })
+  const ready = tv.ready
+  const material = new MeshBasicMaterial({ map: wall })
   const panel = new PlaneGeometry(1600, 800)
   for (let i = 0; i < 4; i++) {
     const face = new Mesh(panel, material)
@@ -147,7 +176,7 @@ export function architecture(host: HTMLElement, camera: PerspectiveCamera) {
   floor.position.y = -350
   room.add(floor, ceiling)
   const trim = new PlaneGeometry(1320, 4)
-  const light = new MeshBasicMaterial({ color: 0xbc81db })
+  const light = new MeshBasicMaterial({ color: 0xffffff })
   for (let i = 0; i < 4; i++) {
     const bar = new Mesh(trim, light)
     bar.rotation.y = (i * Math.PI) / 2
