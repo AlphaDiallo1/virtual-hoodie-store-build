@@ -354,7 +354,6 @@
 .garment {
   position: relative;
   flex: none;
-  transform: rotateY(var(--turn));
   margin-top: 38px;
   width: 230px;
   height: 260px;
@@ -408,29 +407,8 @@
 .clips:after {
   right: 10%;
 }
-.clothes span {
-  position: absolute;
-  top: 320px;
-  font-size: 16px;
-  letter-spacing: 0.12em;
-  color: #171717;
-  opacity: 0;
-  transition: opacity 0.25s;
-}
-.pants + span {
-  top: 416px;
-}
-:is(.mouse-active .clothes button:hover, .clothes button:focus-visible) span {
-  opacity: 1;
-}
 :is(.mouse-active .clothes button:hover, .clothes button:focus-visible) .garment {
   filter: drop-shadow(0 -2px 4px #ffffff88) drop-shadow(5px 20px 12px #00000066);
-}
-@media (prefers-reduced-motion: reduce) {
-  .garment,
-  .clothes span {
-    transition: none;
-  }
 }
 
 /* Keep the original camera view behind the selection. */
@@ -712,9 +690,9 @@
   width: 230px;
   height: 260px;
   background: center / contain no-repeat;
-  transform: translateZ(-146px) scaleX(.56);
-  filter: brightness(0) blur(13px);
-  opacity: .52;
+  transform: translateZ(-32px) scaleX(.29);
+  filter: brightness(0) blur(20px);
+  opacity: .20;
   transition: transform 390ms ease;
 }
 .cast.pants {
@@ -722,26 +700,30 @@
   height: 371px;
 }
 [data-front] .cast {
-  transform: translateZ(-146px);
+  transform: translateZ(-32px);
 }
 @media (prefers-reduced-motion: reduce) {
   .cast { transition: none; }
 }
-.clothes.previewing [data-front] span { opacity: 1; }
-.clothes.previewing button:not([data-front]) span { opacity: 0; }
 .clothes.previewing [data-front] .garment {
-  transform: rotateY(var(--turn)) scale(1.045);
+  scale: 1.045;
 }
-.clothes span {
-  white-space: nowrap;
-  font-weight: 500;
-  text-shadow: 0 0 5px white, 0 0 12px white;
+/* The side is a separate edge-on render. Keep both endpoints square
+   to the camera and let the sleeves cover the front during the turn. */
+.garment img:first-child {
+  transform: scaleX(calc(1 - .77 * var(--profile)));
+  opacity: clamp(0, 2 - 2 * var(--profile), 1);
 }
-@media (max-width: 740px) {
-  .clothes span {
-    font-size: 36px;
-    letter-spacing: .04em;
-    top: 347px;
-  }
-  .pants + span { top: 478px; }
+.garment .side-view {
+  object-fit: fill;
+  width: 29% !important;
+  margin: auto;
+  transform: scaleX(calc(1.6 - .6 * var(--profile)));
+  opacity: clamp(0, 2 * var(--profile) - .6, 1);
+}
+.clips {
+  transform: scaleX(calc(1 - .75 * var(--profile)));
+}
+.clips::before, .clips::after {
+  transform: scaleX(calc(1 + var(--profile)));
 }

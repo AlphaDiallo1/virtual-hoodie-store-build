@@ -1,4 +1,3 @@
-import { televisions } from './televisions'
 import { installFixtures } from './fixtures'
 import {
   CanvasTexture,
@@ -101,7 +100,7 @@ function floorMap() {
     ctx.save()
     ctx.translate(800, 800)
     ctx.rotate((side * Math.PI) / 2)
-    for (const x of [-510, -280, 0, 280, 510]) {
+    for (const x of [-310, 0, 310]) {
       ctx.save()
       ctx.translate(x, -720)
       ctx.scale(0.84, 4)
@@ -112,23 +111,6 @@ function floorMap() {
       ctx.fillStyle = glow
       ctx.fillRect(-110, -110, 220, 220)
       ctx.restore()
-    }
-    // Anchor the TV cabinets and pick up the cool spill from the glass.
-    if (side % 2 === 0) {
-      for (const x of [-544, 544]) {
-        ctx.save()
-        ctx.translate(x, -665)
-        ctx.transform(1, 0, -x / 665, 1, 0, 0)
-        const reflection = ctx.createLinearGradient(0, 0, 0, 350)
-        reflection.addColorStop(0, '#19191adc')
-        reflection.addColorStop(0.16, '#46464866')
-        reflection.addColorStop(0.65, '#36363830')
-        reflection.addColorStop(1, '#25252500')
-        ctx.fillStyle = reflection
-        ctx.filter = 'blur(15px)'
-        ctx.fillRect(-96, -45, 192, 395)
-        ctx.restore()
-      }
     }
     ctx.restore()
   }
@@ -153,8 +135,6 @@ export function architecture(host: HTMLElement, camera: PerspectiveCamera) {
   const room = new Scene()
   const wall = wallMap()
   const draw = () => renderer.render(room, camera)
-  const tv = televisions(room, draw)
-  const ready = tv.ready
   const material = new MeshBasicMaterial({ map: wall })
   const panel = new PlaneGeometry(1600, 800)
   for (let i = 0; i < 4; i++) {
@@ -198,9 +178,7 @@ export function architecture(host: HTMLElement, camera: PerspectiveCamera) {
       canvas.style.height = h + 'px'
     },
     draw,
-    ready,
     dispose() {
-      tv.dispose()
       fixtures.dispose()
       for (const resource of [
         wall,

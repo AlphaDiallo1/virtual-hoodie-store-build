@@ -89,7 +89,7 @@ function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
     const buttons = Array.from(row.querySelectorAll('button'))
     const from = buttons.map((button) => ({
       x: Number(button.dataset.x),
-      angle: Number(button.dataset.angle),
+      profile: Number(button.dataset.profile),
     }))
     active.current = index
     buttons.forEach((button, i) => button.toggleAttribute('data-front', i === index))
@@ -102,11 +102,11 @@ function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
       buttons.forEach((button, i) => {
         const to = hangerPose(i, index, items.length)
         const x = from[i].x + (to.x - from[i].x) * ease
-        const angle = from[i].angle + (to.angle - from[i].angle) * ease
+        const profile = from[i].profile + (to.profile - from[i].profile) * ease
         button.dataset.x = String(x)
-        button.dataset.angle = String(angle)
+        button.dataset.profile = String(profile)
         button.style.transform = 'translateX(' + x + 'px)'
-        button.style.setProperty('--turn', angle + 'rad')
+        button.style.setProperty('--profile', String(profile))
       })
       row.dispatchEvent(new Event('railmove', { bubbles: true }))
       if (t < 1) {
@@ -146,7 +146,7 @@ function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
         {items.map((item, index) => {
           const src = item.kind === 'hoodie' ? `/rack/${item.id}.webp` : item.image
           const initial = Math.floor(items.length / 2)
-          const { x, angle } = hangerPose(index, initial, items.length)
+          const { x, profile } = hangerPose(index, initial, items.length)
           return (
             <button
               ref={(button) => {
@@ -159,9 +159,9 @@ function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
               key={item.id}
               aria-label={item.name}
               data-x={x}
-              data-angle={angle}
+              data-profile={profile}
               data-front={index === initial ? '' : undefined}
-              style={{ transform: 'translateX(' + x + 'px)', '--turn': angle + 'rad' } as React.CSSProperties}
+              style={{ transform: 'translateX(' + x + 'px)', '--profile': profile } as React.CSSProperties}
               onPointerDown={(e) => {
                 touch.current = e.pointerType !== 'mouse'
               }}
@@ -187,9 +187,17 @@ function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
               </svg>
               <div className={'garment ' + item.kind}>
                 <Image fill src={src} alt="" draggable={false} unoptimized loading="eager" />
+                <Image
+                  className="side-view"
+                  fill
+                  src={`/profiles/${item.id}.webp`}
+                  alt=""
+                  draggable={false}
+                  unoptimized
+                  loading="eager"
+                />
                 {item.kind === 'pants' && <div className="clips" />}
               </div>
-              <span>{item.color}</span>
             </button>
           )
         })}
@@ -199,7 +207,6 @@ function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
 }
 
 export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }) {
-  const scenery = useRef<Promise<unknown> | undefined>(undefined)
   const root = useRef<HTMLDivElement>(null)
   const [faces, setFaces] = useState<HTMLElement[]>([])
   useEffect(() => {
@@ -218,7 +225,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     }
     // A stalled image must not trap customers behind the intro.
     const timeout = window.setTimeout(reveal, 10000)
-    Promise.allSettled([scenery.current, ...images.map((image) => image.decode())]).then(reveal)
+    Promise.allSettled(images.map((image) => image.decode())).then(reveal)
     return () => {
       active = false
       window.clearTimeout(timeout)
@@ -238,7 +245,6 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       return new CSS3DObject(node)
     }
     const background = architecture(host, camera)
-    scenery.current = background?.ready
     host.classList.toggle('fallback', !background)
     if (!background) {
       const floor = surface('marble')
@@ -297,7 +303,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       const w = host.clientWidth,
         h = host.clientHeight
       if (!w || !h) return
-      const focal = Math.min(h * 0.69, w * 0.505)
+      const focal = Math.min(h * 0.65, w * 0.485)
       travel = Math.min(145, Math.max(72, (h / focal) * 40))
       camera.aspect = w / h
       camera.fov = (2 * Math.atan(h / (2 * focal)) * 180) / Math.PI

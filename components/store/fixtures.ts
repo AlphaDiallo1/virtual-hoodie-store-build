@@ -36,9 +36,7 @@ export function hangerPose(index: number, active: number, count: number) {
   const spacing = count === 5 ? 117 : 150
   const offset = index - active
   const x = (index - (count - 1) / 2) * spacing + Math.sign(offset) * 71
-  // Compensate for the wider viewing angle near each end of the rail.
-  const angle = Math.sign(offset) * 1.08 - Math.atan(x / 650)
-  return { x, angle: offset ? angle : 0 }
+  return { x, profile: offset ? 1 : 0 }
 }
 
 // A small studio environment creates moving specular bands as the camera turns.
