@@ -47,7 +47,6 @@ export function makeGarment(item: Hoodie) {
   edge.color.multiplyScalar(0.74)
   const black = new T.MeshStandardMaterial({ color: 0x17171c, side: T.DoubleSide, roughness: 1 })
   const inside = new T.MeshBasicMaterial({ color: 0x08080b, side: T.DoubleSide })
-  const bone = new T.MeshStandardMaterial({ color: 0xf1e3cc, side: T.DoubleSide })
   const print = new T.MeshBasicMaterial({
     color: item.logo === 'black' ? 0x101013 : 0xf9f8f5,
   })
@@ -293,46 +292,52 @@ export function makeGarment(item: Hoodie) {
     for (const s of [1, -1])
       piping((t) => hood(s > 0 ? 0.02 + 0.25 * t : 0.98 - 0.25 * t, 0.99 - 0.15 * t), 5, cloth)
   } else {
-    rib(
-      [
-        [10, 159, 106],
-        [22, 163, 108],
-        [52, 168, 111],
-        [63, 170, 112],
-      ],
-      88,
-    )
+    // Three gathered elastic channels, dipping slightly at the center front.
+    const waistband = surface((u, v) => {
+      const a = tau * u
+      const gather = sin(86 * a + 0.45 * sin(13 * a) + 0.5 * sin(7 * v + a * 5))
+      const pleat = 2.6 * sin(3 * PI * v) ** 2 + 2.3 * gather + 0.55 * cos(49 * a)
+      return new T.Vector3(
+        (164 + 16 * v + pleat) * sin(a),
+        492 - 64 * v - 10 * cos(a) ** 2,
+        (107 + 12 * v + pleat) * cos(a),
+      )
+    }, cloth, 432, 36)
+    for (const v of [0, 1 / 3, 2 / 3, 1]) piping((u) => waistband(u, v), 1.45, edge, 320)
     // Each fabric half runs all the way from waistband to hem. Open half-ellipses
     // at the hips progressively close into independent leg rings at the inseam.
     for (const s of [-1, 1]) {
       const section = profile([
-        [48, 160, 104],
-        [67, 171, 112],
-        [108, 190, 123],
-        [182, 207, 132],
+        [52, 156, 102],
+        [75, 173, 112],
+        [108, 188, 121],
+        [182, 202, 127],
         [262, 212, 126],
         [351, 212, 111],
-        [471, 210, 103],
-        [582, 204, 99],
-        [687, 200, 97],
-        [780, 204, 99],
-        [863, 209, 102],
-        [929, 216, 105],
-        [985, 219, 107],
+        [471, 207, 103],
+        [582, 197, 96],
+        [687, 185, 91],
+        [780, 175, 87],
+        [863, 168, 84],
+        [929, 164, 82],
+        [985, 164, 82],
       ])
       const leg = surface(
         (u, v) => {
           const [o, r] = section(v)
           const y = 500 - o.y
           const split = T.MathUtils.smoothstep(y, 161, 351)
-          const drift = T.MathUtils.smoothstep(y, 340, 750) * 20 + T.MathUtils.smoothstep(y, 750, 985) * 5
+          const drift = 54 * T.MathUtils.smoothstep(y, 360, 960)
           const a = PI * u
           const folds =
-            (3 * sin(14 * a + y * 0.012) +
-              2 * cos(20 * a - y * 0.014) +
-              bell((y - 850) / 175) * 5 * sin(y * 0.057 + 4 * cos(2 * a) + s)) *
+            (1.7 * sin(9 * a + y * 0.009) +
+              1.1 * cos(14 * a - y * 0.011) +
+              4.5 * bell((y - 100) / 95) * sin(24 * a + s * y * 0.01) +
+              2.5 * bell((y - 703) / 54) * sin(y * 0.09 + 3 * cos(2 * a) + s) +
+              1.6 * bell((y - 920) / 60) * sin(y * 0.06 + 3 * cos(3 * a) + s)) *
             Math.min(1, 6 * sin(a) + drift * 0.1)
-          const x = r.x * ((1 - split) * sin(a) + split * sin(a) ** 2) + drift - folds * cos(2 * a)
+          const inseam = 6 * T.MathUtils.smoothstep(y, 350, 367) * cos(a) ** 6
+          const x = r.x * ((1 - split) * sin(a) + split * sin(a) ** 2) + drift + inseam - folds * cos(2 * a)
           const z = r.y * ((1 - split) * cos(a) + split * sin(2 * a)) + folds * sin(2 * a)
           return new T.Vector3(s * x, o.y, z)
         },
@@ -341,30 +346,28 @@ export function makeGarment(item: Hoodie) {
         134,
         false,
       )
-      if (s > 0) patch(leg, 0.232, 0.121, 0.241, 0.034)
-      piping((t) => leg(t, 0.991), 2.25)
-      piping((t) => leg(0.5, 0.059 + 0.94 * t), 1.45)
-      piping((t) => leg(0.314 + 0.118 * t, 0.091 + 0.174 * t), 2.4)
-      const lace = (u: number, v: number) =>
-        new T.Vector3(
-          s * (19 + 6 * sin(v * 4)) + (u - 0.5) * 16,
-          459 - v * (236 + s * 9),
-          117 + 29 * sin(v * 1.85) + 1.4 * cos(u * 5) + 3 * sin(v * 8),
+      if (s > 0) {
+        embroidery((u, v) =>
+          leg(0.259 + u * 0.086, 0.356 + v * 0.028).add(new T.Vector3(1, 0, 2)),
         )
-      surface(lace, bone, 9, 48, false)
-      surface(
-        (u, v) => lace(0.43 + 0.14 * u, 0.925 + v * 0.055).add(new T.Vector3(0, 0, 1)),
-        black,
-        4,
-        4,
-        false,
-      )
+      }
+      for (const v of [0.974, 0.982, 0.999]) piping((t) => leg(t, v), 1.25)
+      piping((t) => leg(0.48, 0.09 + 0.91 * t), 1.35)
+      // Slanted welt pockets follow the curved hip on each side.
+      const welt = (u: number, v: number) =>
+        leg(0.281 + 0.043 * v + 0.046 * u, 0.14 + 0.17 * v)
+          .add(new T.Vector3(s * 1.8, 0, 1.6))
+      surface(welt, edge, 10, 32, false)
+      for (const end of [0, 1]) {
+        piping((t) => welt(end, t), 1.5)
+        piping((t) => welt(t, end), 1.5)
+      }
     }
   }
   return {
     model,
     dispose() {
-      const materials = new Set<T.Material>([cloth, black, inside, edge, print, bone])
+      const materials = new Set<T.Material>([cloth, black, inside, edge, print])
       model.children.forEach((child) => {
         if (child instanceof T.Mesh) {
           child.geometry.dispose()

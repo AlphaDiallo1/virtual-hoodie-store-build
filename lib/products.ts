@@ -46,14 +46,14 @@ export const PANTS: Hoodie[] = raw.map((h) => ({
   price: 45,
   image: '/sweatpants/' + h.id + '.webp',
   name: h.color + ' Sweatpants',
-  logo: 'black',
+  logo: h.id === 'black' ? 'white' : 'black',
 }))
 
 export const PRODUCTS_BY_ID = new Map([...HOODIES, ...PANTS].map((h) => [h.id, h]))
 
 export function describeHoodie(h: Hoodie) {
   if (h.kind === 'pants')
-    return 'Relaxed sweatpants with flat ivory drawstrings, a black ES monogram on the left thigh and a loose, open bootcut hem.'
+    return 'Relaxed sweatpants with a gathered elastic waistband, inset side pockets, an ES monogram on the left thigh and straight, open hems.'
   return `Excelsior Sportswear pullover hoodie in ${h.color.toLowerCase()}, with the ES mark embroidered in ${h.logo} on the left chest. Crossover hood, side-entry pockets, dropped shoulders, and ribbed cuffs and hem.`
 }
 
