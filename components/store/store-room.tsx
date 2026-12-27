@@ -72,6 +72,11 @@ function Mark() {
   )
 }
 
+// Keep only one logo visible as the sleeve rotates past the chest.
+function rackView(profile: number) {
+  return profile < 0.31 ? 'front' : profile < 0.72 ? 'quarter' : 'side'
+}
+
 function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
   const rail = useRef<HTMLDivElement>(null)
   const active = useRef(Math.floor(items.length / 2))
@@ -93,6 +98,7 @@ function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
     }))
     active.current = index
     buttons.forEach((button, i) => button.toggleAttribute('data-front', i === index))
+    const duration = items[index].kind === 'hoodie' ? 340 : 285
     const start = performance.now()
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
     cancelAnimationFrame(motion.current)
@@ -105,6 +111,7 @@ function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
         const profile = from[i].profile + (to.profile - from[i].profile) * ease
         button.dataset.x = String(x)
         button.dataset.profile = String(profile)
+        button.dataset.view = rackView(profile)
         button.style.transform = 'translateX(' + x + 'px)'
         button.style.setProperty('--profile', String(profile))
       })
@@ -160,8 +167,15 @@ function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
               aria-label={item.name}
               data-x={x}
               data-profile={profile}
+              data-view={rackView(profile)}
               data-front={index === initial ? '' : undefined}
-              style={{ transform: 'translateX(' + x + 'px)', '--profile': profile } as React.CSSProperties}
+              style={
+                {
+                  transform: 'translateX(' + x + 'px)',
+                  '--profile': profile,
+                  '--collar': item.glow,
+                } as React.CSSProperties
+              }
               onPointerDown={(e) => {
                 touch.current = e.pointerType !== 'mouse'
               }}
@@ -187,6 +201,17 @@ function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
               </svg>
               <div className={'garment ' + item.kind}>
                 <Image fill src={src} alt="" draggable={false} unoptimized loading="eager" />
+                {item.kind === 'hoodie' && (
+                  <Image
+                    className="quarter-view"
+                    fill
+                    src={`/turn/${item.id}.webp`}
+                    alt=""
+                    draggable={false}
+                    unoptimized
+                    loading="eager"
+                  />
+                )}
                 <Image
                   className="side-view"
                   fill
@@ -303,7 +328,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       const w = host.clientWidth,
         h = host.clientHeight
       if (!w || !h) return
-      const focal = Math.min(h * 0.65, w * 0.485)
+      const focal = Math.min(h * 0.625, w * 0.475)
       travel = Math.min(145, Math.max(72, (h / focal) * 40))
       camera.aspect = w / h
       camera.fov = (2 * Math.atan(h / (2 * focal)) * 180) / Math.PI

@@ -368,16 +368,53 @@
 .showroom:not(.fallback) .hook {
   display: none;
 }
+/* Turn around the hook at the top center. Every view shares the same
+   projected width, including when a hover reverses mid-turn. */
+.hoodie {
+  --rotation: calc(var(--profile) * 90deg);
+  --width: hypot(cos(var(--rotation)), calc(.29 * sin(var(--rotation))));
+}
+.garment.hoodie img {
+  transform-origin: top center;
+  object-fit: fill;
+  transform: scaleX(var(--width));
+}
+/* Only the neck opening is masked. The hood overlaps the hanger's shoulders. */
+.garment.hoodie img:first-child {
+  clip-path: polygon(0 0, 38% 0, 38% 7%, 40% 10%, 50% 9%, 60% 10%, 62% 7%, 62% 0, 100% 0, 100% 100%, 0 100%);
+  transform: scaleX(var(--width)) translateY(-5.5%) scaleY(1.055);
+
+}
 .garment.hoodie::before {
   content: '';
   position: absolute;
-  top: -3px;
-  left: calc(50% - 4px);
-  width: 8px;
-  height: 5px;
-  background: linear-gradient(90deg, #815329, #ffe6b2, #87582a);
-  border-radius: 2px;
-  z-index: 1;
+  left: 38%;
+  width: 24%;
+  height: 13%;
+  border-radius: 25% 25% 50% 50%;
+  background: linear-gradient(var(--collar), #101010 23%, #211e19 29%, #101010 40%);
+  transform: scaleX(var(--width));
+}
+/* The hook ends behind the cloth, even at the lower three-quarter neckline. */
+.garment.hoodie::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: -4px;
+  left: calc(50% - 1.5px);
+  width: 3px;
+  height: 19px;
+  background: linear-gradient(90deg, #555, #bbb, #424242);
+}
+.clothes button:not([data-view="front"]) .hoodie :first-child,
+.clothes button:not([data-view="front"]) .hoodie::before,
+.clothes button:not([data-view="quarter"]) .hoodie .quarter-view,
+.clothes button:not([data-view="side"]) .hoodie .side-view {
+  display: none;
+}
+.garment.hoodie .side-view {
+  width: 100% !important;
+  transform: scaleX(var(--width));
 }
 .garment.pants {
   height: 371px;
@@ -705,16 +742,16 @@
 @media (prefers-reduced-motion: reduce) {
   .cast { transition: none; }
 }
-.clothes.previewing [data-front] .garment {
+.clothes.previewing [data-front] .pants {
   scale: 1.045;
 }
 /* The side is a separate edge-on render. Keep both endpoints square
    to the camera and let the sleeves cover the front during the turn. */
-.garment img:first-child {
+.garment.pants img:first-child {
   transform: scaleX(calc(1 - .77 * var(--profile)));
   opacity: clamp(0, 2 - 2 * var(--profile), 1);
 }
-.garment .side-view {
+.garment.pants .side-view {
   object-fit: fill;
   width: 29% !important;
   margin: auto;
