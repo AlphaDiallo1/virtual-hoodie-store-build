@@ -203,7 +203,31 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     let yaw = 0
     let target = 0
     let frame = 0
+    let depth = 0
+    let desiredDepth = 0
+    let glide = 0
+    let travel = 72
+    // Translate the shared camera, keeping the horizon level and the ceiling out of reach.
+    function lower(value: number) {
+      desiredDepth = Math.max(0, Math.min(1, value))
+      if (glide) return
+      let last = performance.now()
+      function step(now: number) {
+        glide = 0
+        const remaining = desiredDepth - depth
+        if (reduced.matches || Math.abs(remaining) < 0.001) {
+          depth = desiredDepth
+        } else {
+          depth += remaining * (1 - Math.exp(-Math.max(0, now - last) / 85))
+          last = now
+          glide = requestAnimationFrame(step)
+        }
+        draw()
+      }
+      glide = requestAnimationFrame(step)
+    }
     function draw() {
+      camera.position.y = -depth * travel
       camera.rotation.y = yaw
       background?.draw()
       renderer.render(scene, camera)
@@ -212,7 +236,8 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       const w = host.clientWidth,
         h = host.clientHeight
       if (!w || !h) return
-      const focal = Math.max(Math.min(h * 0.77, w * 0.505), w * 0.41)
+      const focal = Math.min(h * 0.69, w * 0.505)
+      travel = Math.min(145, Math.max(72, (h / focal) * 40))
       camera.aspect = w / h
       camera.fov = (2 * Math.atan(h / (2 * focal)) * 180) / Math.PI
       camera.updateProjectionMatrix()
@@ -235,7 +260,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       const from = yaw
       const start = performance.now()
       function animate(now: number) {
-        const t = Math.min(1, Math.max(0, now - start) / 310)
+        const t = Math.min(1, Math.max(0, now - start) / 430)
         yaw = target + (from - target) * (1 - t) ** 3
         draw()
         if (t < 1) frame = requestAnimationFrame(animate)
@@ -249,6 +274,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       id: number
       x: number
       y: number
+      startDepth: number
       wall: number
       from: number
       axis?: 'horizontal' | 'vertical'
@@ -257,7 +283,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     function down(e: PointerEvent) {
       if (!e.isPrimary || e.button !== 0) return
       suppress = false
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, wall: target, from: yaw }
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, wall: target, from: yaw, startDepth: desiredDepth }
     }
     function move(e: PointerEvent) {
       if (!drag || e.pointerId !== drag.id) return
@@ -272,7 +298,11 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
           drag.from = yaw
         }
       }
-      if (drag.axis === 'vertical' || reduced.matches) return
+      if (drag.axis === 'vertical') {
+        lower(drag.startDepth - dy / Math.min(300, host.clientHeight * 0.36))
+        return
+      }
+      if (reduced.matches) return
       const distance = Math.min(host.clientWidth * 0.78, 640)
       const progress = Math.min(1, Math.abs(dx) / distance)
       yaw = drag.from + (drag.wall + Math.sign(dx) * quarter - drag.from) * progress
@@ -303,7 +333,11 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     function wheel(e: WheelEvent) {
       if (e.ctrlKey || drag) return
       e.preventDefault()
-      if (!e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) return
+      if (!e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        const pixels = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? host.clientHeight : 1
+        lower(desiredDepth + (e.deltaY * pixels) / 380)
+        return
+      }
       if (e.timeStamp - wheelEnd > 180) {
         wheelDistance = 0
         wheelTurned = false
@@ -318,6 +352,10 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     }
     function key(e: KeyboardEvent) {
       if (drag || host.closest('[inert]') || document.querySelector('dialog[open]')) return
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        lower(desiredDepth + (e.key === 'ArrowDown' ? 0.25 : -0.25))
+      }
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
         e.preventDefault()
         if (!e.repeat) turn(target + (e.key === 'ArrowLeft' ? quarter : -quarter))
@@ -351,6 +389,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     host.addEventListener('focusin', focus, { signal })
     window.addEventListener('keydown', key, { signal })
     return () => {
+      cancelAnimationFrame(glide)
       ctrl.abort()
       lifted.disconnect()
       observer.disconnect()
@@ -370,13 +409,16 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
               EXCELSIOR
             </div>
             {walls[i].map((items, j) => {
-              const { x, scale } = rackLayout(i)[j]
+              const { x, scale, rise } = rackLayout(i)[j]
               return (
                 <div
                   className="stand"
                   key={j}
                   data-offset={x}
-                  style={{ transform: `translate3d(${x}px,0,150px) scale(${scale})` }}
+                  style={{
+                    height: 460 + rise,
+                    transform: `translate3d(${x}px,0,150px) scale(${scale})`,
+                  }}
                 >
                   <Rack items={items} onSelect={onSelect} />
                 </div>
