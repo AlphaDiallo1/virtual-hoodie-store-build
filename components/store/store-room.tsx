@@ -2,20 +2,14 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { rackLayout } from './fixtures'
+import { hangerPose, walls } from './fixtures'
 import { architecture } from './architecture'
 import Image from 'next/image'
 import { Group, PerspectiveCamera, Scene } from 'three'
 import { CSS3DObject, CSS3DRenderer } from 'three/examples/jsm/renderers/CSS3DRenderer.js'
-import { HOODIES, PANTS, type Hoodie } from '@/lib/products'
+import type { Hoodie } from '@/lib/products'
 
 const quarter = Math.PI / 2
-const walls = [
-  [HOODIES.slice(3, 6)],
-  [HOODIES.slice(6), PANTS.slice(6)],
-  [PANTS.slice(3, 6)],
-  [PANTS.slice(0, 3), HOODIES.slice(0, 3)],
-]
 type Props = { onSelect: (item: Hoodie) => void }
 
 const portraits = [
@@ -24,12 +18,7 @@ const portraits = [
   ['king', 'Dr. Martin Luther King Jr.', 'Dick DeMarsico'],
   ['ali', 'Muhammad Ali', 'Ira Rosenberg'],
 ]
-const running = [
-  'Sprinter at the start',
-  'Track from above',
-  'Runners climbing a ridge',
-  'Stadium stairs',
-]
+const running = ['Sprinter at the start', 'Track from above', 'Runners climbing a ridge', 'Stadium stairs']
 
 function Gallery({ wall }: { wall: number }) {
   return [0, 1].map((side) => {
@@ -51,9 +40,7 @@ function Gallery({ wall }: { wall: number }) {
             loading="eager"
             width={portrait ? 700 : 1536}
             height={portrait ? 900 : 1024}
-            style={
-              portrait ? undefined : { left: side ? '-100%' : 0, top: wall === 3 ? '-100%' : 0 }
-            }
+            style={portrait ? undefined : { left: side ? '-100%' : 0, top: wall === 3 ? '-100%' : 0 }}
           />
         </div>
         <a
@@ -95,6 +82,60 @@ function Mark({ wall }: { wall: number }) {
 }
 
 function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
+  const rail = useRef<HTMLDivElement>(null)
+  const active = useRef(Math.floor(items.length / 2))
+  const motion = useRef(0)
+  const opening = useRef(false)
+  useLayoutEffect(
+    () => () => {
+      cancelAnimationFrame(motion.current)
+    },
+    [],
+  )
+  function face(index: number) {
+    if (active.current === index || opening.current) return
+    const row = rail.current!
+    const buttons = Array.from(row.querySelectorAll('button'))
+    const from = buttons.map((button) => ({
+      x: Number(button.dataset.x),
+      angle: Number(button.dataset.angle),
+    }))
+    active.current = index
+    buttons.forEach((button, i) => button.toggleAttribute('data-front', i === index))
+    const start = performance.now()
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    cancelAnimationFrame(motion.current)
+    function step(now: number) {
+      const t = reduced ? 1 : Math.min(1, Math.max(0, now - start) / 390)
+      const ease = t * t * (3 - 2 * t)
+      buttons.forEach((button, i) => {
+        const to = hangerPose(i, index, items.length)
+        const x = from[i].x + (to.x - from[i].x) * ease
+        const angle = from[i].angle + (to.angle - from[i].angle) * ease
+        button.dataset.x = String(x)
+        button.dataset.angle = String(angle)
+        button.style.transform = 'translateX(' + x + 'px)'
+        button.style.setProperty('--turn', angle + 'rad')
+      })
+      row.dispatchEvent(new Event('railmove', { bubbles: true }))
+      if (t < 1) {
+        motion.current = requestAnimationFrame(step)
+      } else {
+        motion.current = 0
+        if (opening.current) {
+          opening.current = false
+          onSelect(items[index])
+        }
+      }
+    }
+    motion.current = requestAnimationFrame(step)
+  }
+  function choose(index: number) {
+    if (opening.current) return
+    face(index)
+    if (motion.current) opening.current = true
+    else onSelect(items[index])
+  }
   return (
     <div className="fixture">
       <div className="crossbar" />
@@ -106,32 +147,45 @@ function Rack({ items, onSelect }: Props & { items: Hoodie[] }) {
           <div className="foot" />
         </div>
       ))}
-      <div className="clothes">
-        {items.map((item) => (
-          <button
-            id={`rack-${item.id}`}
-            key={item.id}
-            aria-label={item.name}
-            onClick={() => onSelect(item)}
-          >
-            <svg className="hook" viewBox="0 0 32 54" fill="none" aria-hidden>
-              <path d="M5 15a11 11 0 1 1 18 8Q16 27 16 34V51" stroke="#554632" strokeWidth="6" />
-              <path d="M5 15a11 11 0 1 1 18 8Q16 27 16 34V51" stroke="#ffdfae" strokeWidth="2.6" />
-            </svg>
-            <div className={'garment ' + item.kind}>
-              <Image
-                fill
-                src={item.kind === 'hoodie' ? `/rack/${item.id}.webp` : item.image}
-                alt=""
-                draggable={false}
-                unoptimized
-                loading="eager"
+      <div className="clothes" ref={rail}>
+        {items.map((item, index) => {
+          const src = item.kind === 'hoodie' ? `/rack/${item.id}.webp` : item.image
+          const initial = Math.floor(items.length / 2)
+          const { x, angle } = hangerPose(index, initial, items.length)
+          return (
+            <button
+              id={`rack-${item.id}`}
+              key={item.id}
+              aria-label={item.name}
+              data-x={x}
+              data-angle={angle}
+              data-front={index === initial ? '' : undefined}
+              style={{ transform: 'translateX(' + x + 'px)', '--turn': angle + 'rad' } as React.CSSProperties}
+              onPointerMove={(e) => {
+                if (e.pointerType === 'mouse' && !e.buttons) face(index)
+              }}
+              onFocus={(e) => {
+                if (e.currentTarget.matches(':focus-visible')) face(index)
+              }}
+              onClick={() => choose(index)}
+            >
+              <i
+                className={'cast ' + item.kind}
+                aria-hidden
+                style={{ backgroundImage: 'url(' + src + ')' }}
               />
-              {item.kind === 'pants' && <div className="clips" />}
-            </div>
-            <span>{item.color}</span>
-          </button>
-        ))}
+              <svg className="hook" viewBox="0 0 32 54" fill="none" aria-hidden>
+                <path d="M5 15a11 11 0 1 1 18 8Q16 27 16 34V51" stroke="#554632" strokeWidth="6" />
+                <path d="M5 15a11 11 0 1 1 18 8Q16 27 16 34V51" stroke="#ffdfae" strokeWidth="2.6" />
+              </svg>
+              <div className={'garment ' + item.kind}>
+                <Image fill src={src} alt="" draggable={false} unoptimized loading="eager" />
+                {item.kind === 'pants' && <div className="clips" />}
+              </div>
+              <span>{item.color}</span>
+            </button>
+          )
+        })}
       </div>
     </div>
   )
@@ -247,6 +301,13 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     }
     const observer = new ResizeObserver(resize)
     observer.observe(host)
+    const slide = () => {
+      host.querySelectorAll<HTMLElement>('.clothes button').forEach((button, i) => {
+        background?.slide(i, Number(button.dataset.x))
+      })
+      draw()
+    }
+    host.addEventListener('railmove', slide)
     const lifted = new MutationObserver(() => {
       const buttons = Array.from(host.querySelectorAll('.clothes button'))
       background?.lift(buttons.findIndex((button) => button.classList.contains('lifted')))
@@ -283,7 +344,14 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     function down(e: PointerEvent) {
       if (!e.isPrimary || e.button !== 0) return
       suppress = false
-      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, wall: target, from: yaw, startDepth: desiredDepth }
+      drag = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        wall: target,
+        from: yaw,
+        startDepth: desiredDepth,
+      }
     }
     function move(e: PointerEvent) {
       if (!drag || e.pointerId !== drag.id) return
@@ -313,8 +381,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       suppress = !!drag.axis
       if (drag.axis === 'horizontal') {
         const dx = e.clientX - drag.x
-        const commit =
-          e.type === 'pointerup' && Math.abs(dx) >= Math.min(80, host.clientWidth * 0.13)
+        const commit = e.type === 'pointerup' && Math.abs(dx) >= Math.min(80, host.clientWidth * 0.13)
         turn(drag.wall + (commit ? Math.sign(dx) * quarter : 0))
       }
       drag = null
@@ -391,6 +458,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     return () => {
       cancelAnimationFrame(glide)
       ctrl.abort()
+      host.removeEventListener('railmove', slide)
       lifted.disconnect()
       observer.disconnect()
       background?.dispose()
@@ -408,22 +476,9 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
             <div className="wall-name" aria-hidden="true">
               EXCELSIOR
             </div>
-            {walls[i].map((items, j) => {
-              const { x, scale, rise } = rackLayout(i)[j]
-              return (
-                <div
-                  className="stand"
-                  key={j}
-                  data-offset={x}
-                  style={{
-                    height: 460 + rise,
-                    transform: `translate3d(${x}px,0,150px) scale(${scale})`,
-                  }}
-                >
-                  <Rack items={items} onSelect={onSelect} />
-                </div>
-              )
-            })}
+            <div className="stand" style={{ transform: 'translateZ(150px)' }}>
+              <Rack items={walls[i]} onSelect={onSelect} />
+            </div>
           </>,
           panel,
           i.toString(),

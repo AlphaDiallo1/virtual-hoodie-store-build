@@ -159,6 +159,7 @@ export function architecture(host: HTMLElement, camera: PerspectiveCamera) {
   const fixtures = installFixtures(room)
   host.prepend(canvas)
   return {
+    slide: fixtures.slide,
     lift: fixtures.lift,
     resize(w: number, h: number) {
       // Match dense displays without allocating a full 3x framebuffer on large phones.

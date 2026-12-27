@@ -72,7 +72,7 @@
 
 .es-dialog::backdrop {
   background: rgb(0 0 0 / 0.72);
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(3px);
 }
 .es-dialog[open].es-drawer {
   animation: es-slide-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -322,19 +322,27 @@
 }
 .clothes {
   position: absolute;
-  inset: 0 35px;
-  display: flex;
-  justify-content: space-around;
+  inset: 0;
+  transform-style: preserve-3d;
 }
 .clothes button {
-  position: relative;
-  width: 33.333%;
+  position: absolute;
+  left: calc(50% - 58px);
+  width: 116px;
   height: 408px;
+  transform-style: preserve-3d;
   display: flex;
   flex-direction: column;
   align-items: center;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+.clothes button[data-front] {
+  width: 232px;
+  left: calc(50% - 116px);
+}
+.clothes button > * {
+  pointer-events: none;
 }
 .hook {
   position: absolute;
@@ -345,12 +353,14 @@
 }
 .garment {
   position: relative;
+  flex: none;
+  transform: rotateY(var(--turn));
   margin-top: 38px;
   width: 230px;
   height: 260px;
   filter: drop-shadow(0 -2px 3px #deb2ff75) drop-shadow(0 3px 2px #0006) drop-shadow(3px 15px 10px #000a);
   transform-origin: 50% 0;
-  transition: transform 0.28s;
+
 }
 .garment img {
   object-fit: contain;
@@ -414,7 +424,7 @@
   opacity: 1;
 }
 :is(.mouse-active .clothes button:hover, .clothes button:focus-visible) .garment {
-  transform: scale(1.025);
+  filter: drop-shadow(0 -2px 4px #deb2ff88) drop-shadow(5px 20px 12px #050111cc);
 }
 @media (prefers-reduced-motion: reduce) {
   .garment,
@@ -461,7 +471,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .floating-piece canvas:focus-visible {
-  filter: drop-shadow(0 0 4px #ffdf9f) drop-shadow(0 0 1px white);
+  outline: none;
 }
 .selection {
   width: min(100%, 438px);
@@ -656,4 +666,64 @@
   .store-intro { transition: none; }
   .intro-name, .intro-line { animation: none; }
   .intro-name::after { display: none; }
+}
+
+/* Move both room layers together behind the lifted piece. */
+.showroom > :is(canvas, div) {
+  transition: transform 560ms cubic-bezier(.22,.73,.22,1);
+}
+.showroom:has(.lifted) > :is(canvas, div) {
+  transform: scale(1.14);
+}
+@media (min-width: 900px) and (min-height: 520px) {
+  .fitting[open] {
+    flex-direction: row;
+    justify-content: center;
+    gap: 4vw;
+  }
+  .floating-piece {
+    flex: none;
+    width: min(48vw, 68vh);
+    height: 83vh;
+  }
+  .selection {
+    width: min(40vw, 430px);
+  }
+  .fitting::backdrop {
+    background: linear-gradient(100deg, #07041055, #09051170 45%, #090412c9 75%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .selection {
+    animation: enter-controls 380ms ease-out both;
+  }
+  @keyframes enter-controls {
+    from { opacity: 0; transform: translateY(14px); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .showroom > :is(canvas, div) { transition: none; }
+  .showroom:has(.lifted) > :is(canvas, div) { transform: none; }
+}
+/* A separate silhouette falls on the wall behind the moving hanger. */
+.cast {
+  position: absolute;
+  top: 72px;
+  width: 230px;
+  height: 260px;
+  background: center / contain no-repeat;
+  transform: translateZ(-146px) scaleX(.56);
+  filter: brightness(0) blur(13px);
+  opacity: .52;
+  transition: transform 390ms ease;
+}
+.cast.pants {
+  width: 190px;
+  height: 371px;
+}
+[data-front] .cast {
+  transform: translateZ(-146px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cast { transition: none; }
 }

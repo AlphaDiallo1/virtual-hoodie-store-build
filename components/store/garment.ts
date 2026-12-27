@@ -55,7 +55,7 @@ export function makeGarment(item: Hoodie) {
     model.add(mesh)
     return mesh
   }
-  function surface(at: Point, mat: T.Material = cloth, n = 80, m = 80, closed = true) {
+  function surface(at: Point, mat: T.Material = cloth, n = 80, m = 80, closed = true, softenSeat = false) {
     const positions = [],
       uv = [],
       indices = []
@@ -72,6 +72,27 @@ export function makeGarment(item: Hoodie) {
     geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
     geo.setIndex(indices)
     geo.computeVertexNormals()
+    // Ease the lighting across the join where the hip divides into two legs.
+    // The steep inward slope there otherwise shades like a deep crease.
+    if (softenSeat) {
+      const normals = geo.getAttribute('normal')
+      const position = geo.getAttribute('position')
+      const vector = new T.Vector3()
+      for (let i = 0; i < normals.count; i++) {
+        const height = 500 - position.getY(i)
+        const weight =
+          (1 - T.MathUtils.smoothstep(Math.abs(position.getX(i)), 12, 115)) *
+          T.MathUtils.smoothstep(height, 140, 212) *
+          (1 - T.MathUtils.smoothstep(height, 345, 425))
+        if (!weight) continue
+        vector.fromBufferAttribute(normals, i)
+        vector.x *= 1 - weight
+        vector.y *= 1 - weight
+        vector.z += Math.sign(vector.z) * weight
+        vector.normalize()
+        normals.setXYZ(i, vector.x, vector.y, vector.z)
+      }
+    }
     if (closed) {
       const normal = geo.getAttribute('normal')
       for (let j = 0; j <= m; j++) {
@@ -293,16 +314,21 @@ export function makeGarment(item: Hoodie) {
       piping((t) => hood(s > 0 ? 0.02 + 0.25 * t : 0.98 - 0.25 * t, 0.99 - 0.15 * t), 5, cloth)
   } else {
     // Three gathered elastic channels, dipping slightly at the center front.
-    const waistband = surface((u, v) => {
-      const a = tau * u
-      const gather = sin(86 * a + 0.45 * sin(13 * a) + 0.5 * sin(7 * v + a * 5))
-      const pleat = 2.6 * sin(3 * PI * v) ** 2 + 2.3 * gather + 0.55 * cos(49 * a)
-      return new T.Vector3(
-        (164 + 16 * v + pleat) * sin(a),
-        492 - 64 * v - 10 * cos(a) ** 2,
-        (107 + 12 * v + pleat) * cos(a),
-      )
-    }, cloth, 432, 36)
+    const waistband = surface(
+      (u, v) => {
+        const a = tau * u
+        const gather = sin(86 * a + 0.45 * sin(13 * a) + 0.5 * sin(7 * v + a * 5))
+        const pleat = 2.6 * sin(3 * PI * v) ** 2 + 2.3 * gather + 0.55 * cos(49 * a)
+        return new T.Vector3(
+          (164 + 16 * v + pleat) * sin(a),
+          492 - 64 * v - 10 * cos(a) ** 2,
+          (107 + 12 * v + pleat) * cos(a),
+        )
+      },
+      cloth,
+      432,
+      36,
+    )
     for (const v of [0, 1 / 3, 2 / 3, 1]) piping((u) => waistband(u, v), 1.45, edge, 320)
     // Each fabric half runs all the way from waistband to hem. Open half-ellipses
     // at the hips progressively close into independent leg rings at the inseam.
@@ -345,18 +371,16 @@ export function makeGarment(item: Hoodie) {
         88,
         134,
         false,
+        true,
       )
       if (s > 0) {
-        embroidery((u, v) =>
-          leg(0.259 + u * 0.086, 0.356 + v * 0.028).add(new T.Vector3(1, 0, 2)),
-        )
+        embroidery((u, v) => leg(0.259 + u * 0.086, 0.356 + v * 0.028).add(new T.Vector3(1, 0, 2)))
       }
       for (const v of [0.974, 0.982, 0.999]) piping((t) => leg(t, v), 1.25)
       piping((t) => leg(0.48, 0.09 + 0.91 * t), 1.35)
       // Slanted welt pockets follow the curved hip on each side.
       const welt = (u: number, v: number) =>
-        leg(0.281 + 0.043 * v + 0.046 * u, 0.14 + 0.17 * v)
-          .add(new T.Vector3(s * 1.8, 0, 1.6))
+        leg(0.281 + 0.043 * v + 0.046 * u, 0.14 + 0.17 * v).add(new T.Vector3(s * 1.8, 0, 1.6))
       surface(welt, edge, 10, 32, false)
       for (const end of [0, 1]) {
         piping((t) => welt(end, t), 1.5)

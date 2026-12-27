@@ -20,14 +20,25 @@ import {
   Scene,
 } from 'three'
 
-// Coordinates are shared with the CSS3D garment layer, relative to the rack feet.
-export function rackLayout(side: number) {
-  return side % 2
-    ? [
-        { x: -307, scale: 0.7, rise: 42 },
-        { x: 307, scale: 0.7, rise: 42 },
-      ]
-    : [{ x: 0, scale: 1, rise: 0 }]
+import { HOODIES, PANTS } from '@/lib/products'
+
+// Each SKU has one home on the four continuous rails.
+const featured = [6, 3, 4, 5, 7]
+const classics = [8, 0, 1, 2]
+export const walls = [
+  featured.map((i) => HOODIES[i]),
+  classics.map((i) => HOODIES[i]),
+  featured.map((i) => PANTS[i]),
+  classics.map((i) => PANTS[i]),
+]
+
+export function hangerPose(index: number, active: number, count: number) {
+  const spacing = count === 5 ? 117 : 150
+  const offset = index - active
+  const x = (index - (count - 1) / 2) * spacing + Math.sign(offset) * 71
+  // Compensate for the wider viewing angle near each end of the rail.
+  const angle = Math.sign(offset) * 1.08 - Math.atan(x / 650)
+  return { x, angle: offset ? angle : 0 }
 }
 
 // A small studio environment creates moving specular bands as the camera turns.
@@ -139,52 +150,53 @@ export function installFixtures(scene: Scene) {
     const wall = new Group()
     wall.rotation.y = (-side * Math.PI) / 2
     group.add(wall)
-    for (const { x, scale, rise } of rackLayout(side)) {
-      frame.rotation.y = wall.rotation.y
-      frame.position.set(x, -350, -650).applyEuler(frame.rotation)
-      frame.scale.setScalar(scale)
-      cylinder(0, 454 + rise, 0, 8, 785, steel, 'x')
-      // Match the 730-unit garment row in the CSS3D layer.
-      for (const slot of [-1, 0, 1]) {
-        const hook = new Mesh(hookShape, chrome)
-        hook.position.set(x + (scale * slot * 730) / 3, -350 + (454 + rise) * scale, -650)
-        hook.scale.setScalar(scale)
-        hooks.push(hook)
-        wall.add(hook)
+
+    frame.rotation.y = wall.rotation.y
+    frame.position.set(0, -350, -650).applyEuler(frame.rotation)
+    cylinder(0, 454, 0, 8, 785, steel, 'x')
+    const count = walls[side].length
+    for (let slot = 0; slot < count; slot++) {
+      const hook = new Mesh(hookShape, chrome)
+      const { x } = hangerPose(slot, Math.floor(count / 2), count)
+      hook.position.set(x, 104, -650)
+      hooks.push(hook)
+      wall.add(hook)
+    }
+    for (const sign of [-1, 1]) {
+      const u = sign * 391
+      cylinder(u, 236, 0, 9, 446, steel)
+      cylinder(u, 453, 0, 13, 27, graphite)
+      cylinder(u, 468, 0, 11, 4, steel)
+      cylinder(u, 453, 13, 3, 3, rubber, 'z')
+      cylinder(u, 453, 15, 1.5, 2, graphite, 'z')
+      for (const y of [38, 130, 434]) {
+        cylinder(u, y, 0, 10, 9, graphite)
+        cylinder(u, y + 5, 0, 10, 2, rubber)
       }
-      for (const sign of [-1, 1]) {
-        const u = sign * 391
-        cylinder(u, 236 + rise / 2, 0, 9, 446 + rise, steel)
-        cylinder(u, 453 + rise, 0, 13, 27, graphite)
-        cylinder(u, 468 + rise, 0, 11, 4, steel)
-        cylinder(u, 453 + rise, 13, 3, 3, rubber, 'z')
-        cylinder(u, 453 + rise, 15, 1.5, 2, graphite, 'z')
-        for (const y of [38, 130, 434 + rise]) {
-          cylinder(u, y, 0, 10, 9, graphite)
-          cylinder(u, y + 5, 0, 10, 2, rubber)
-        }
-        cylinder(u, 17, 0, 10, 138, steel, 'z')
-        cylinder(u, 23, 0, 14, 19, graphite)
-        for (const end of [-1, 1]) {
-          cylinder(u, 17, end * 68, 10.5, 6, graphite, 'z')
-          cylinder(u, 5, end * 56, 12, 10, rubber)
-        }
-        // Keep tight wheel shadows inside the broader pool of shade under the stand.
-        for (const end of [-1, 1]) {
-          const wheel = new Mesh(patch, shadow)
-          wheel.rotation.x = -Math.PI / 2
-          wheel.scale.set(0.38 * scale, 0.15 * scale, 1)
-          wheel.position.set(x + u * scale, -348, -650 + end * 56 * scale)
-          wall.add(wheel)
-        }
-        const contact = new Mesh(patch, shadow)
-        contact.rotation.x = -Math.PI / 2
-        contact.position.set(x + u * scale, -349, -650)
-        wall.add(contact)
+      cylinder(u, 17, 0, 10, 138, steel, 'z')
+      cylinder(u, 23, 0, 14, 19, graphite)
+      for (const end of [-1, 1]) {
+        cylinder(u, 17, end * 68, 10.5, 6, graphite, 'z')
+        cylinder(u, 5, end * 56, 12, 10, rubber)
       }
+      // Keep tight wheel shadows inside the broader pool of shade under the stand.
+      for (const end of [-1, 1]) {
+        const wheel = new Mesh(patch, shadow)
+        wheel.rotation.x = -Math.PI / 2
+        wheel.scale.set(0.38, 0.15, 1)
+        wheel.position.set(u, -348, -650 + end * 56)
+        wall.add(wheel)
+      }
+      const contact = new Mesh(patch, shadow)
+      contact.rotation.x = -Math.PI / 2
+      contact.position.set(u, -349, -650)
+      wall.add(contact)
     }
   }
   return {
+    slide(index: number, x: number) {
+      hooks[index].position.x = x
+    },
     lift(index: number) {
       hooks.forEach((hook, i) => {
         hook.visible = i !== index
