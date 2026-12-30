@@ -1,8 +1,10 @@
+import { surfaceMaps } from './surface-maps'
 import { installFixtures } from './fixtures'
 import {
   CanvasTexture,
   Mesh,
   MeshBasicMaterial,
+  MeshStandardMaterial,
   PerspectiveCamera,
   PlaneGeometry,
   Scene,
@@ -135,7 +137,14 @@ export function architecture(host: HTMLElement, camera: PerspectiveCamera) {
   const room = new Scene()
   const wall = wallMap()
   const draw = () => renderer.render(room, camera)
-  const material = new MeshBasicMaterial({ map: wall })
+  const plaster = surfaceMaps('plaster', 4, 2)
+  const concrete = surfaceMaps('concrete', 5, 5)
+  const material = new MeshStandardMaterial({
+    map: wall,
+    ...plaster,
+    lightMap: wall,
+    lightMapIntensity: 0.7,
+  })
   const panel = new PlaneGeometry(1600, 800)
   for (let i = 0; i < 4; i++) {
     const face = new Mesh(panel, material)
@@ -151,7 +160,7 @@ export function architecture(host: HTMLElement, camera: PerspectiveCamera) {
   ceiling.position.y = 450
   const tiles = floorMap()
   tiles.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy())
-  const floor = new Mesh(surface, new MeshBasicMaterial({ map: tiles }))
+  const floor = new Mesh(surface, new MeshStandardMaterial({ map: tiles, ...concrete }))
   floor.rotation.x = -Math.PI / 2
   floor.position.y = -350
   room.add(floor, ceiling)
@@ -181,6 +190,8 @@ export function architecture(host: HTMLElement, camera: PerspectiveCamera) {
     dispose() {
       fixtures.dispose()
       for (const resource of [
+        ...Object.values(plaster),
+        ...Object.values(concrete),
         wall,
         tiles,
         lid,

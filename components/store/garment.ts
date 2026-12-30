@@ -1,3 +1,4 @@
+import { surfaceMaps } from './surface-maps'
 import * as T from 'three'
 import type { Hoodie } from '@/lib/products'
 
@@ -19,31 +20,18 @@ const bell = (n: number) => Math.exp(-n * n)
 type Ring = [height: number, widthRadius: number, depthRadius: number, x?: number, z?: number]
 type Point = (u: number, v: number) => T.Vector3
 
-function fabricMap() {
-  const data = new Uint8Array(256 * 256)
-  for (let i = 0; i < data.length; i++) data[i] = 125 + Math.random() * 65 + 25 * sin((i * PI) / 2)
-  const texture = new T.DataTexture(data, 256, 256, T.RedFormat)
-  texture.wrapS = texture.wrapT = T.RepeatWrapping
-  texture.repeat.set(6, 4)
-  texture.minFilter = T.LinearMipmapLinearFilter
-  texture.magFilter = T.LinearFilter
-  texture.generateMipmaps = true
-  texture.needsUpdate = true
-  return texture
-}
-
 export function makeGarment(item: Hoodie, redraw?: () => void) {
   let front: T.Texture | undefined
   let disposed = false
   const model = new T.Group()
-  const yarn = fabricMap()
+  const yarn = surfaceMaps('knit', 1, 1)
   const tone = dyes[item.id.replace('pants-', '')]
   const cloth = new T.MeshStandardMaterial({
     color: tone,
-    roughness: 0.96,
+    roughness: 1,
     side: T.DoubleSide,
-    bumpMap: yarn,
-    bumpScale: 0.22,
+    ...yarn,
+    normalScale: new T.Vector2(0.66, 0.66),
   })
   const edge = cloth.clone()
   edge.color.multiplyScalar(0.74)
@@ -58,7 +46,7 @@ export function makeGarment(item: Hoodie, redraw?: () => void) {
     return mesh
   }
   function surface(at: Point, mat: T.Material = cloth, n = 80, m = 80, closed = true, softenSeat = false) {
-    const positions = [],
+    const positions: number[] = [],
       uv = [],
       indices = []
     for (let j = 0; j <= m; j++)
@@ -69,6 +57,37 @@ export function makeGarment(item: Hoodie, redraw?: () => void) {
         const k = j * (n + 1) + i
         if (i && j) indices.push(k - n - 2, k - 1, k, k - n - 2, k, k - n - 1)
       }
+    // Match knit density across differently sized panels. Measure the middle
+    // cross-section and follow the actual vertical spacing of the loft rows.
+    // Embroidery has its own artwork and keeps its original 0..1 coordinates.
+    if (mat instanceof T.MeshStandardMaterial && mat.normalMap === yarn.normalMap) {
+      const stride = n + 1
+      const distance = (a: number, b: number) =>
+        Math.hypot(
+          positions[a * 3] - positions[b * 3],
+          positions[a * 3 + 1] - positions[b * 3 + 1],
+          positions[a * 3 + 2] - positions[b * 3 + 2],
+        )
+      const row = Math.floor(m / 2) * stride
+      const arc = [0]
+      for (let i = 1; i <= n; i++) arc.push(arc[i - 1] + distance(row + i - 1, row + i))
+      const tile = 125
+      const repeats = closed ? Math.max(1, Math.round(arc[n] / tile)) : arc[n] / tile
+      let length = 0
+      for (let j = 0; j <= m; j++) {
+        const start = j * stride
+        if (j) {
+          for (const f of [0, 0.25, 0.5, 0.75]) {
+            const k = start + Math.floor(f * n)
+            length += distance(k, k - stride) / 4
+          }
+        }
+        for (let i = 0; i <= n; i++) {
+          uv[2 * (start + i)] = (repeats * arc[i]) / Math.max(arc[n], 0.001)
+          uv[2 * (start + i) + 1] = 1 - length / tile
+        }
+      }
+    }
     const geo = new T.BufferGeometry()
     geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
     geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
@@ -428,7 +447,8 @@ export function makeGarment(item: Hoodie, redraw?: () => void) {
       }
       disposed = true
       front?.dispose()
-      yarn.dispose()
+      yarn.normalMap.dispose()
+      yarn.roughnessMap.dispose()
     },
   }
 }

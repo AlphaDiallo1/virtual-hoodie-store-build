@@ -1,8 +1,9 @@
+import { surfaceMaps } from './surface-maps'
 import {
   CanvasTexture,
   EquirectangularReflectionMapping,
   SRGBColorSpace,
-  MixOperation,
+  AmbientLight,
   CatmullRomCurve3,
   TubeGeometry,
   Vector3,
@@ -14,7 +15,7 @@ import {
   InstancedMesh,
   Mesh,
   MeshBasicMaterial,
-  MeshPhongMaterial,
+  MeshStandardMaterial,
   Object3D,
   PlaneGeometry,
   Scene,
@@ -77,29 +78,31 @@ function chromeEnvironment() {
 export function installFixtures(scene: Scene) {
   const group = new Group()
   scene.add(group)
-  group.add(new HemisphereLight(0xefefef, 0x727272, 1.1))
+  group.add(new AmbientLight(0xffffff, 1.52), new HemisphereLight(0xffffff, 0xcacaca, 0.36))
   for (let i = 0; i < 4; i++) {
     const phi = (i * Math.PI) / 2 + 0.35
-    const light = new DirectionalLight(i % 2 ? 0xd7d7d7 : 0xf9f9f9, 1.3)
-    light.position.set(Math.cos(phi), 0.8, Math.sin(phi))
+    const light = new DirectionalLight(i % 2 ? 0xfffefa : 0xfafcff, 0.68)
+    light.position.set(Math.cos(phi), 0.55, Math.sin(phi))
     group.add(light)
   }
   const tube = new CylinderGeometry(1, 1, 1, 32)
   const environment = chromeEnvironment()
-  const finish = new MeshPhongMaterial({
-    specular: 0xffffff,
-    shininess: 58,
+  const brushed = surfaceMaps('steel', 1, 3)
+  const finish = new MeshStandardMaterial({
+    ...brushed,
+    metalness: 0.94,
     envMap: environment,
-    combine: MixOperation,
-    reflectivity: 0.49,
+    envMapIntensity: 1.7,
   })
+  const matte = new MeshStandardMaterial({ roughness: 0.84 })
   const metal = new InstancedMesh(tube, finish, 256)
-  metal.count = 0
-  group.add(metal)
+  const grips = new InstancedMesh(tube, matte, 128)
+  metal.count = grips.count = 0
+  group.add(metal, grips)
   const piece = new Object3D(),
     frame = new Object3D()
   frame.add(piece)
-  const steel = 0xa1a1a1,
+  const steel = 0xd4d4d4,
     graphite = 0x2a2a2a,
     rubber = 0x191919
   function cylinder(
@@ -115,8 +118,9 @@ export function installFixtures(scene: Scene) {
     piece.rotation.set(axis === 'z' ? Math.PI / 2 : 0, 0, axis === 'x' ? Math.PI / 2 : 0)
     piece.scale.set(r, h, r)
     piece.updateWorldMatrix(true, false)
-    metal.setMatrixAt(metal.count, piece.matrixWorld)
-    metal.setColorAt(metal.count++, new Color(tint))
+    const batch = tint === rubber ? grips : metal
+    batch.setMatrixAt(batch.count, piece.matrixWorld)
+    batch.setColorAt(batch.count++, new Color(tint))
   }
   // Rail radius 8, hook radius 2. The hook is tangent to the top of the rail.
   const curve = new CatmullRomCurve3([
@@ -131,7 +135,13 @@ export function installFixtures(scene: Scene) {
     new Vector3(0, -35, 0),
   ])
   const hookShape = new TubeGeometry(curve, 40, 2, 12, false)
-  const chrome = new MeshPhongMaterial({ color: 0xa4a4a4, specular: 0xffffff, shininess: 40 })
+  const chrome = new MeshStandardMaterial({
+    color: 0xdedede,
+    metalness: 0.96,
+    roughness: 0.14,
+    envMap: environment,
+    envMapIntensity: 1.6,
+  })
   const hooks: Mesh[] = []
   const shade = document.createElement('canvas')
   shade.width = shade.height = 128
@@ -202,7 +212,20 @@ export function installFixtures(scene: Scene) {
     },
     dispose() {
       scene.remove(group)
-      for (const item of [hookShape, chrome, metal, tube, finish, environment, map, shadow, patch])
+      for (const item of [
+        ...Object.values(brushed),
+        hookShape,
+        chrome,
+        metal,
+        grips,
+        matte,
+        tube,
+        finish,
+        environment,
+        map,
+        shadow,
+        patch,
+      ])
         item.dispose()
     },
   }
