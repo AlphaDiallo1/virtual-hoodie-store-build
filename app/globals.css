@@ -240,6 +240,14 @@
   text-indent: .23em;
   text-shadow: 0 3px 3px #0002;
 }
+.wall-name span {
+  display: block;
+  margin-top: 7px;
+  color: #393939;
+  font: 600 16px/1 Arial, sans-serif;
+  letter-spacing: .34em;
+  text-indent: .34em;
+}
 .stand {
   position: absolute;
   bottom: 1px;

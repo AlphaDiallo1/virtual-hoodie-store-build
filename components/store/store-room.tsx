@@ -527,6 +527,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
             <Mark />
             <div className="wall-name" aria-hidden="true">
               EXCELSIOR
+              <span>SPORTSWEAR</span>
             </div>
             <div className="stand" style={{ transform: 'translateZ(150px)' }}>
               <Rack items={walls[i]} onSelect={onSelect} />

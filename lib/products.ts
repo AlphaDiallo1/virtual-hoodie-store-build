@@ -1,4 +1,4 @@
-export const HOODIE_PRICE = 65
+export const HOODIE_PRICE = 90
 export const HOODIE_SIZES = ['S', 'M', 'L', 'XL', '2XL'] as const
 export type HoodieSize = (typeof HOODIE_SIZES)[number]
 
@@ -43,7 +43,7 @@ export const PANTS: Hoodie[] = raw.map((h) => ({
   ...h,
   kind: 'pants',
   id: 'pants-' + h.id,
-  price: 45,
+  price: 50,
   image: '/sweatpants/' + h.id + '.webp',
   name: h.color + ' Sweatpants',
   logo: h.id === 'black' ? 'white' : 'black',

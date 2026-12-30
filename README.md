@@ -4,7 +4,7 @@ A 360° storefront built with Next.js, React, TypeScript and Three.js. Hover or 
 
 ![A red ES hoodie in the 3D showroom with color, size and quantity controls](docs/showroom.png)
 
-Hoodies are $65 and open-hem sweatpants are $45. Each piece is sold separately in sizes S through 2XL.
+Hoodies are $90 and open-hem sweatpants are $50. Each piece is sold separately in sizes S through 2XL.
 
 **Checkout is disabled.** The shopping bag runs in the browser. The store does not collect payments or save orders.
 
