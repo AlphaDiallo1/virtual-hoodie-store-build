@@ -328,7 +328,10 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       const w = host.clientWidth,
         h = host.clientHeight
       if (!w || !h) return
-      const focal = Math.min(h * 0.625, w * 0.475)
+      // A portrait phone has room above and below the rail. Use its width
+      // to frame the 800-unit stand at a depth of 650, leaving both feet visible.
+      const portrait = Math.max(0, Math.min(1, (h / w - 1) / 0.5))
+      const focal = Math.min(h * 0.625, w * (0.475 + 0.215 * portrait))
       travel = Math.min(145, Math.max(72, (h / focal) * 40))
       camera.aspect = w / h
       camera.fov = (2 * Math.atan(h / (2 * focal)) * 180) / Math.PI

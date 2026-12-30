@@ -70,7 +70,7 @@ export function ProductPanel({ hoodie, onClose, onChange, onAdded }: Props) {
           </h2>
           <span>{formatPrice(hoodie.price)}</span>
           <button aria-label="Close" onClick={onClose}>
-            <X size={19} />
+            <X size={20} />
           </button>
         </div>
         <div role="group" aria-label="Color" className="tones">
@@ -109,17 +109,17 @@ export function ProductPanel({ hoodie, onClose, onChange, onAdded }: Props) {
           ))}
         </fieldset>
         <div className="purchase">
-          <div>
+          <div role="group" aria-label="Quantity">
             <button aria-label="Decrease quantity" disabled={qty === 1} onClick={() => setQty(qty - 1)}>
-              <Minus size={15} />
+              <Minus size={16} />
             </button>
             <span>{qty}</span>
             <button aria-label="Increase quantity" disabled={qty === MAX_QTY} onClick={() => setQty(qty + 1)}>
-              <Plus size={15} />
+              <Plus size={16} />
             </button>
           </div>
           <button onClick={submit} aria-live="polite">
-            {error ? 'Select a size' : 'Add to Bag'} · {formatPrice(hoodie.price * qty)}
+            {error ? 'Select a size' : 'Add to bag'} · {formatPrice(hoodie.price * qty)}
           </button>
         </div>
       </div>

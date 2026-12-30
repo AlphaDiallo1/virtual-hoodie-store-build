@@ -74,6 +74,20 @@
   background: rgb(0 0 0 / 0.72);
   backdrop-filter: blur(7px);
 }
+.es-drawer {
+  color-scheme: light;
+  --card: #fff;
+  --background: #fff;
+  --foreground: #181818;
+  --card-foreground: #181818;
+  --primary: #181818;
+  --muted-foreground: #585856;
+  --border: #dededb;
+}
+.es-drawer::backdrop {
+  background: rgb(20 20 18 / 28%);
+  backdrop-filter: blur(3px);
+}
 .es-dialog[open].es-drawer {
   animation: es-slide-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -458,17 +472,18 @@
   max-width: none;
   max-height: none;
   background: transparent;
-  color: #fffaf2;
+  color: #181818;
+  color-scheme: light;
   display: flex;
   align-items: center;
   flex-direction: column;
-  padding: max(3vh, 12px) 14px max(4vh, env(safe-area-inset-bottom));
-  gap: 2vh;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  gap: 16px;
   scrollbar-width: none;
 }
 .fitting::backdrop {
-  background: linear-gradient(#0002, #07070765 55%, #050506dc 78%, #05050698);
-  backdrop-filter: blur(4px);
+  background: linear-gradient(to top, #fafaf8 0, #fafaf8eb 244px, #fafaf83b 428px);
+  backdrop-filter: blur(10px);
 }
 .lifted > * {
   visibility: hidden;
@@ -479,7 +494,7 @@
   min-height: 140px;
   width: min(87vw, 50vh);
   pointer-events: auto;
-  filter: drop-shadow(0 20px 18px #0008) drop-shadow(0 0 25px #fff2);
+  filter: drop-shadow(0 16px 16px #19191633);
 }
 .floating-piece canvas {
   outline: none;
@@ -489,125 +504,110 @@
   outline: none;
 }
 .selection {
-  width: min(100%, 438px);
-  padding: 0 22px 6px;
-  text-shadow: 0 1px 5px #000;
+  width: min(100%, 408px);
+  font-variant-numeric: tabular-nums;
 }
 .selection button, .selection label {
-  -webkit-tap-highlight-color: transparent;
-}
-.selection button,
-.selection label {
   display: grid;
   place-items: center;
   cursor: pointer;
-  min-height: 40px;
+  min-height: 44px;
+  -webkit-tap-highlight-color: transparent;
 }
-.selection-top,
-.tones,
-.measure,
-.purchase,
-.purchase div {
+.selection button:focus-visible,
+.measure label:has(:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.selection-top, .tones, .measure, .purchase, .purchase div {
   display: flex;
   align-items: center;
 }
 .selection-top {
-  gap: 14px;
+  gap: 12px;
 }
 .selection-top h2 {
-  font-size: clamp(17px, 5vw, 21px);
-  letter-spacing: -0.025em;
-  font-weight: 500;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 .selection-top span {
-  color: #f2d7af;
+  font-size: 16px;
+  font-weight: 500;
   margin-left: auto;
 }
 .selection-top button {
-  width: 35px;
-  margin-right: -7px;
+  width: 44px;
+  flex-shrink: 0;
+  justify-items: end;
 }
 .tones {
+  margin: 8px 0 12px;
   justify-content: space-between;
-  margin: 2px -5px 11px;
 }
 .tones button {
-  width: 10%;
+  flex: 1;
 }
 .tones i {
-  height: 21px;
-  width: 21px;
-  border: 1px solid #fff4;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #0002;
   border-radius: 50%;
 }
 .tones [aria-pressed='true'] i {
-  outline: 1px solid #fff;
+  outline: 2px solid #181818;
   outline-offset: 3px;
 }
 .measure {
-  gap: 6px;
+  gap: 8px;
 }
 .measure label {
-  font-size: 15px;
   flex: 1;
-  position: relative;
+  font-size: 14px;
+  font-weight: 500;
+  border: 1px solid #18181855;
+  border-radius: 6px;
 }
 .measure label:has(:checked) {
-  color: #ffdfaa;
-  font-weight: 600;
-}
-.measure label:has(:checked)::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  width: 30px;
-  height: 2px;
-  background: currentColor;
-}
-.measure label:has(:focus-visible) {
-  outline: 2px solid white;
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
 }
 .purchase {
-  margin-top: 14px;
+  margin-top: 20px;
   gap: 12px;
 }
 .purchase div {
-  justify-content: space-between;
+  border: 1px solid #18181855;
+  height: 48px;
+  border-radius: 6px;
   font-size: 14px;
 }
+.purchase div span {
+  width: 24px;
+  text-align: center;
+}
 .purchase div button {
-  width: 39px;
-  min-height: 44px;
+  width: 44px;
 }
 .purchase button:disabled {
-  opacity: 0.35;
+  opacity: .4;
   cursor: default;
 }
 .purchase > button {
-  text-shadow: none;
-  height: 46px;
+  height: 48px;
   flex: 1;
-  border-radius: 10px;
-  background: #faf8f4;
-  color: #151413;
-  font-weight: 550;
-  font-size: 14px;
+  border-radius: 6px;
+  background: #181818;
+  color: #fff;
+  font-weight: 500;
+  font-size: 15px;
 }
-@media (max-width: 430px) {
-  .selection {
-    padding: 0 12px 4px;
-  }
-  .purchase {
-    gap: 8px;
-  }
-  .selection-top {
-    gap: 8px;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .selection {
-    animation: es-rise 0.32s ease-out;
-  }
+.purchase > button:focus-visible { outline-color: #181818; }
+@media (max-width: 360px) {
+  .tones i { width: 20px; height: 20px; }
+  .selection-top h2 { font-size: 16px; }
+  .purchase { gap: 8px; }
+  .purchase > button { font-size: 14px; }
 }
 @media (hover: hover) {
   .selection button:hover,
@@ -702,18 +702,18 @@
     height: 83vh;
   }
   .selection {
-    width: min(40vw, 430px);
+    width: min(40vw, 408px);
   }
   .fitting::backdrop {
-    background: linear-gradient(100deg, #ffffff30, #00000030 45%, #000000b5 75%);
+    background: linear-gradient(90deg, #fafaf845 28%, #fafaf8de 56%, #fafaf8f5 88%);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .selection {
-    animation: enter-controls 380ms ease-out both;
+    animation: enter-controls 280ms cubic-bezier(.22,.73,.22,1) both;
   }
   @keyframes enter-controls {
-    from { opacity: 0; transform: translateY(14px); }
+    from { opacity: 0; transform: translateY(8px); }
   }
 }
 @media (prefers-reduced-motion: reduce) {

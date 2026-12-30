@@ -32,11 +32,11 @@ function Store() {
         <StoreRoom onReady={roomReady} onSelect={setSelected} />
         {count > 0 && (
           <button
-            aria-label={`Shopping bag, ${count} items`}
+            aria-label={`Shopping bag, ${count} ${count === 1 ? 'item' : 'items'}`}
             onClick={() => setBagOpen(true)}
-            className="fixed bottom-5 right-5 flex min-h-11 items-center gap-2 rounded-full bg-black/80 px-4 text-white"
+            className="fixed bottom-5 right-5 flex min-h-11 items-center gap-2 rounded-md bg-[#181818] px-4 text-white tabular-nums"
           >
-            <ShoppingBag size={19} />
+            <ShoppingBag size={20} />
             {count}
           </button>
         )}
