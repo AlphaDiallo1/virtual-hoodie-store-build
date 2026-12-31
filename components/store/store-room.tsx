@@ -356,14 +356,40 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     })
     lifted.observe(host, { subtree: true, attributes: true, attributeFilter: ['class'] })
     resize()
-    function turn(angle: number) {
+    let edge = 0
+    let hoverTimer = 0
+    function cancelHover() {
+      window.clearTimeout(hoverTimer)
+      edge = 0
+    }
+    function hover(e: PointerEvent) {
+      if (e.pointerType !== 'mouse' || e.buttons || reduced.matches || drag) return cancelHover()
+      const width = Math.min(72, host.clientWidth * 0.06)
+      const side = e.clientX < width ? 1 : e.clientX > host.clientWidth - width ? -1 : 0
+      if (!side || (e.target as Element).closest('button, a, .clothes')) return cancelHover()
+      if (edge === side) return
+      cancelHover()
+      edge = side
+      hoverTimer = window.setTimeout(() => {
+        if (document.hidden || reduced.matches || drag || !host.matches(':hover') ||
+            host.closest('[inert]') || document.querySelector('dialog[open]')) return
+        turn(target + side * quarter)
+        // Stay disarmed until the pointer leaves this edge.
+        edge = side
+      }, 2000)
+    }
+    function turn(angle: number, release = false) {
+      cancelHover()
       cancelAnimationFrame(frame)
       target = angle
       const from = yaw
+      const duration = release ? 360 * Math.sqrt(Math.abs(angle - from) / quarter) : 510
       const start = performance.now()
       function animate(now: number) {
-        const t = Math.min(1, Math.max(0, now - start) / 430)
-        yaw = target + (from - target) * (1 - t) ** 3
+        const t = Math.min(1, Math.max(0, now - start) / duration)
+        // Ease into hands-free turns, but carry a swipe straight into its glide.
+        const progress = release ? 1 - (1 - t) ** 2 : t * t * (3 - 2 * t)
+        yaw = from + (target - from) * progress
         draw()
         if (t < 1) frame = requestAnimationFrame(animate)
       }
@@ -385,6 +411,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     let suppress = false
     function down(e: PointerEvent) {
       if (!e.isPrimary || e.button !== 0) return
+      cancelHover()
       suppress = false
       drag = {
         id: e.pointerId,
@@ -434,7 +461,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       if (drag.axis === 'horizontal') {
         const dx = e.clientX - drag.x
         const commit = e.type === 'pointerup' && Math.abs(dx) >= Math.min(80, host.clientWidth * 0.13)
-        turn(drag.wall + (commit ? Math.sign(dx) * quarter : 0))
+        turn(drag.wall + (commit ? Math.sign(dx) * quarter : 0), true)
       }
       drag = null
     }
@@ -450,6 +477,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     let wheelDistance = 0
     let wheelTurned = false
     function wheel(e: WheelEvent) {
+      cancelHover()
       if (e.ctrlKey || drag) return
       e.preventDefault()
       if (!e.shiftKey && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
@@ -493,6 +521,10 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     const { signal } = ctrl
     host.addEventListener('pointerdown', down, { signal })
     host.addEventListener('pointermove', move, { signal })
+    host.addEventListener('pointermove', hover, { signal })
+    host.addEventListener('pointerleave', cancelHover, { signal })
+    window.addEventListener('blur', cancelHover, { signal })
+    document.addEventListener('visibilitychange', cancelHover, { signal })
     // A stationary cursor over the intro should not lift a hoodie on entry.
     host.addEventListener(
       'pointermove',
@@ -508,6 +540,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
     host.addEventListener('focusin', focus, { signal })
     window.addEventListener('keydown', key, { signal })
     return () => {
+      cancelHover()
       cancelAnimationFrame(glide)
       ctrl.abort()
       host.removeEventListener('railmove', slide)
