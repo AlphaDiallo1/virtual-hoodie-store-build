@@ -293,6 +293,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
 
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     let yaw = 0
+    let angularSpeed = 0
     let target = 0
     let frame = 0
     let depth = 0
@@ -383,17 +384,24 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
       cancelAnimationFrame(frame)
       target = angle
       const from = yaw
-      const duration = release ? 360 * Math.sqrt(Math.abs(angle - from) / quarter) : 510
+      const distance = angle - from
+      const walls = Math.abs(distance) / quarter
+      const duration = release ? 360 * Math.sqrt(walls) : 510 * Math.sqrt(Math.min(walls, 2))
+      // Match the previous turn's velocity at the join. Limit the tangent
+      // so a short turn or a reversal never overshoots the requested wall.
+      const slope = release ? 2 : distance ? Math.max(0, Math.min(3, angularSpeed * duration / distance)) : 0
       const start = performance.now()
       function animate(now: number) {
         const t = Math.min(1, Math.max(0, now - start) / duration)
-        // Ease into hands-free turns, but carry a swipe straight into its glide.
-        const progress = release ? 1 - (1 - t) ** 2 : t * t * (3 - 2 * t)
-        yaw = from + (target - from) * progress
+        const rest = 1 - t
+        const progress = t * t * (3 - 2 * t) + slope * t * rest * rest
+        angularSpeed = distance / duration * rest * (6 * t + slope * (1 - 3 * t))
+        yaw = t === 1 ? angle : from + distance * progress
         draw()
         if (t < 1) frame = requestAnimationFrame(animate)
       }
       if (reduced.matches || from === angle) {
+        angularSpeed = 0
         yaw = angle
         draw()
       } else frame = requestAnimationFrame(animate)
@@ -433,6 +441,7 @@ export function StoreRoom({ onSelect, onReady }: Props & { onReady: () => void }
         host.setPointerCapture(e.pointerId)
         if (drag.axis === 'horizontal') {
           cancelAnimationFrame(frame)
+          angularSpeed = 0
           drag.from = yaw
         }
       }

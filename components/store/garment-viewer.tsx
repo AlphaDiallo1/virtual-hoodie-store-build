@@ -22,10 +22,10 @@ export function GarmentViewer({ item }: { item: Hoodie }) {
     const camera = new T.OrthographicCamera(-500, 500, 500, -500, 1, 4000)
     camera.position.z = 2100
     const pivot = new T.Group()
-    scene.add(pivot, new T.HemisphereLight(0xfffaff, 0xc8c5cf, 1.23))
+    scene.add(pivot, new T.HemisphereLight(0xffffff, 0xd3d2ce, 1.12))
     for (const [x, y, z, power] of [
-      [-4, 6, 5, 2.1],
-      [5, 2, 3, 0.85],
+      [-4, 6, 5, 2.35],
+      [5, 2, 3, 0.72],
       [1, 5, -5, 3.3],
     ]) {
       const lamp = new T.DirectionalLight(0xffffff, power)

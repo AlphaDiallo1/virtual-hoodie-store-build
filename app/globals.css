@@ -379,7 +379,7 @@
   margin-top: 38px;
   width: 230px;
   height: 260px;
-  filter: drop-shadow(0 -2px 3px #ffffff75) drop-shadow(0 3px 2px #0006) drop-shadow(3px 15px 10px #0005);
+  filter: drop-shadow(1px 3px 3px #19191638) drop-shadow(5px 14px 11px #19191638);
   transform-origin: 50% 0;
 
 }
@@ -467,7 +467,7 @@
   right: 10%;
 }
 :is(.mouse-active .clothes button:hover, .clothes button:focus-visible) .garment {
-  filter: drop-shadow(0 -2px 4px #ffffff88) drop-shadow(5px 20px 12px #00000066);
+  filter: drop-shadow(1px 4px 4px #19191630) drop-shadow(7px 18px 14px #19191645);
 }
 
 /* Keep the original camera view behind the selection. */
@@ -491,7 +491,7 @@
 }
 .fitting::backdrop {
   background: linear-gradient(to top, #fafaf8 0, #fafaf8eb 244px, #fafaf83b 428px);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(6px);
 }
 .lifted > * {
   visibility: hidden;
@@ -502,7 +502,7 @@
   min-height: 140px;
   width: min(87vw, 50vh);
   pointer-events: auto;
-  filter: drop-shadow(0 16px 16px #19191633);
+  filter: drop-shadow(2px 6px 6px #1919161a) drop-shadow(8px 22px 20px #19191630);
 }
 .floating-piece canvas {
   outline: none;
@@ -696,7 +696,7 @@
   transition: transform 560ms cubic-bezier(.22,.73,.22,1);
 }
 .showroom:has(.lifted) > :is(canvas, div) {
-  transform: scale(1.14);
+  transform: scale(1.08);
 }
 @media (min-width: 900px) and (min-height: 520px) {
   .fitting[open] {
@@ -713,7 +713,7 @@
     width: min(40vw, 408px);
   }
   .fitting::backdrop {
-    background: linear-gradient(90deg, #fafaf845 28%, #fafaf8de 56%, #fafaf8f5 88%);
+    background: linear-gradient(90deg, #fafaf845 28%, #fafaf8cf 58%, #fafaf8ed 88%);
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -735,8 +735,8 @@
   width: 230px;
   height: 260px;
   background: center / contain no-repeat;
-  transform: translateZ(-32px) scaleX(.29);
-  filter: brightness(0) blur(20px);
+  transform: translate3d(8px, 6px, -32px) scaleX(.29);
+  filter: brightness(0) blur(24px);
   opacity: .20;
   transition: transform 390ms ease;
 }
@@ -745,7 +745,7 @@
   height: 371px;
 }
 [data-front] .cast {
-  transform: translateZ(-32px);
+  transform: translate3d(8px, 6px, -32px);
 }
 @media (prefers-reduced-motion: reduce) {
   .cast { transition: none; }
